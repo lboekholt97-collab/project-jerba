@@ -126,3 +126,7 @@ De technische lead zei "lever maar op" na de soak. Dit autoriseert alleen het pu
 en het openen van een PR naar `main`. Mergen is niet geautoriseerd en vraagt een aparte opdracht.
 De soak duurde ongeveer 13 minuten in plaats van twee uur; dat is een open punt, geen geslaagde
 twee-uurs soak (zie docs/BACKLOG.md en docs/M1C.md).
+
+Aanvulling: daarna schreef de technische lead "merge maar hoor". Dat autoriseert het mergen van
+`feat/m1c` in `main` (zonder force-push of herschrijven van geschiedenis). `gh` is niet
+geinstalleerd, dus de merge gebeurt lokaal als merge-commit en wordt daarna gepusht.
