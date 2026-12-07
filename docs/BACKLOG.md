@@ -1,6 +1,23 @@
 # Prioritized backlog
 
-Current increment: **M1b.1**, authorized on 2026-12-07 after the M1a PR was merged and pulled.
+Current increment: **M1b.2**, authorized on 2026-12-07; see
+[ADR 0003](decisions/0003-m1b2-bounded-conversations.md) and [M1b.2 guide](M1B2.md).
+Implements bounded two-participant mock conversations, attributed claims, private delivery,
+cooldowns, restart and replay (conversation portion of M1-4, privacy M1-3, recovery M1-2).
+M1a and M1b.1 are merged in PR #1 and #2. The M1a user demo is confirmed;
+no separate executed M1b.1 user demo is confirmed. The M1b.2 user demo was run by the
+technical lead on 2026-12-07 and matched the guide: invite, accept, six alternating claims,
+closure with cooldown, and private observations.
+Checks run by the agent on 2026-12-07: `ruff check .` and `ruff format --check .` pass,
+`pytest` 150 passed (with `--basetemp` outside the default temp folder, whose permissions
+failed on this machine), and `git diff --check` is clean.
+Limitations: mocks only; fixed fictional sentences; no real inference, RAM measurement
+or long-run stability (M1c). M1c and later scope, and push/PR/merge for M1b.2,
+are not authorized.
+
+Previous M1b.1 checkpoint:
+
+M1b.1 was authorized on 2026-12-07 after the M1a PR was merged and pulled.
 See [ADR 0002](decisions/0002-m1b1-memory-goals.md) and [M1b.1 guide](M1B1.md).
 Adds witnessed private memories, bounded retrieval and short persistent mock-proposed goals
 (M1-3 and the goal portion of M1-4). M1b.2 conversations and M1c inference remain unapproved.
@@ -54,7 +71,7 @@ See RUN_BENCHMARK.md.
 
 ## First small implementation milestone: M1, two persistent inhabitants
 
-Full M1 contract below remains a roadmap, not authorization beyond M1b.1. Use two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
+Full M1 contract below remains a roadmap, not authorization beyond M1b.2. Use two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
 
 Acceptance:
 
@@ -67,4 +84,5 @@ Acceptance:
 7. Normal checks pass without a GPU, network, or Ollama. Real-model evaluations are explicitly selected.
 
 M1a implements the mock-provider tick/action/SQLite restart slice and isolated observations.
-M1b.1 adds memory and goals. M1b.2 conversations and M1c real inference require separate authorization.
+M1b.1 adds memory and goals. M1b.2 conversations are approved under ADR 0003;
+M1c real inference still requires separate authorization.

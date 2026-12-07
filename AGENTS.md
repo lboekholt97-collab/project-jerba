@@ -2,7 +2,7 @@
 
 ## Scope and authority
 - Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
-- Current scope is M1b.1 (bounded private memories and short goals with mocks), approved on 2026-12-07 after M1a was merged. See docs/decisions/0002-m1b1-memory-goals.md. Conversations (M1b.2), M1c and later phases require separate approval.
+- Current scope is M1b.2 (bounded conversations with mocks), approved on 2026-12-07. See docs/decisions/0003-m1b2-bounded-conversations.md. M1a and M1b.1 are merged; M1c and later phases require separate approval.
 - The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
 - Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
 - Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.
