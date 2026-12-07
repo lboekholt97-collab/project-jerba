@@ -150,3 +150,15 @@ def test_cli_does_not_load_http_client_for_mock_commands():
     code = "import sys, jerba.cli.app; assert 'httpx' not in sys.modules"
     env = {**os.environ, "PYTHONPATH": str(Path("src").resolve())}
     assert subprocess.run([sys.executable, "-c", code], env=env).returncode == 0
+
+
+def test_summary_tells_the_invitee_to_answer(config):
+    world = config.world()
+    world.inhabitants["lot"].activity = None
+    apply(world, "lot", "decision:0", '{"kind":"invite","target":"mira"}')
+    assert "Lot (lot) invited you to talk: accept or decline." in summary(observe(world, "mira"))
+    assert "You invited Mira (mira); waiting for an answer." in summary(observe(world, "lot"))
+    cid = next(iter(world.conversations))
+    apply(world, "mira", "decision:1", json.dumps({"kind": "accept", "conversation_id": cid}))
+    assert "it is your turn" in summary(observe(world, "lot"))
+    assert "wait for their reply" in summary(observe(world, "mira"))

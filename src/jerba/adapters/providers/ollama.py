@@ -102,8 +102,17 @@ def summary(o: Observation) -> str:
             lines.append(f"{c.name} ({c.id}) is not yours to open.")
     if o.conversation:
         c = o.conversation
-        turn = "your turn" if c.next_speaker == o.actor else "not your turn"
-        lines.append(f"You are in a {c.status} conversation ({turn}).")
+        names = dict(o.people)
+        other = next(p for p in c.participants if p != o.actor)
+        who = f"{names.get(other, other)} ({other})"
+        if c.status == "pending" and o.actor == c.participants[1]:
+            lines.append(f"{who} invited you to talk: accept or decline.")
+        elif c.status == "pending":
+            lines.append(f"You invited {who}; waiting for an answer.")
+        elif c.next_speaker == o.actor:
+            lines.append(f"You are talking with {who}; it is your turn to say something.")
+        else:
+            lines.append(f"You are talking with {who}; wait for their reply.")
     return " ".join(lines)
 
 
