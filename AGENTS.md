@@ -1,0 +1,33 @@
+# Project Jerba development instructions
+
+## Scope and authority
+- Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
+- Current scope is Phase 0. Do not start the simulation implementation until the technical lead approves the proposed decisions and milestone.
+- The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
+- Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
+- Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.
+
+## Architecture invariants
+- Only the deterministic simulation engine changes world state. Models propose allowlisted actions; validate shape, permissions, resources, and preconditions independently.
+- Keep world rules independent of terminal, HTTP, renderer, database, and model SDKs.
+- Runtime inhabitants have no shell, arbitrary file, credential, internet, or executable-code tools.
+- Build each observation from that inhabitant's permissions and witnessed events. Never give the model the global state and ask it to forget private fields.
+- Keep inhabitants configurable; never hardcode population size or real people's missing traits. Mark invented defaults as fictional.
+- Use one shared model with separate request contexts. Bound context, output, retries, calls, and conversation turns.
+- Persist time, scheduled activity, state changes, and corresponding events atomically. Use stable action IDs to prevent duplicate effects.
+- Deterministic replay means identical initial state, rules/configuration, random state, and recorded external decisions. A model seed alone does not ensure replay.
+
+## Proposed coding conventions (activate with approved stack)
+- Python src/jerba package; typed public interfaces; small modules named for responsibilities.
+- Use Pydantic at input boundaries; simple Python domain types for rules. No orchestration framework without demonstrated need.
+- Use integer simulation ticks and integer resource quantities; money uses integer minor units when introduced.
+- UTF-8 files, LF line endings, snake_case Python names. Explain non-obvious invariants rather than narrating code.
+- Lock dependencies with uv.lock; record interpreter and model versions/digests. Do not add a dependency for functionality adequately covered by the standard library.
+- Configuration fixtures use fictional data. Keep real profiles, databases, logs, model transcripts, credentials, and backups out of Git.
+
+## Verification and delivery
+- Test deterministic rules, permission isolation, invalid model output, bounded failures, and interrupted persistence with mocks. Real-model evaluations are separate and optional for routine tests.
+- Once configured, required checks: uv run ruff check ., uv run ruff format --check ., uv run pytest.
+- Do not claim these commands or tests pass before the toolchain and tests exist.
+- For each change, report behavior, checks actually run, limitations, and related backlog item. Update documentation when behavior changes.
+- Use short feat/, fix/, or docs/ branches and focused commits after Git setup. Never push, merge, or rewrite history without authorization.
