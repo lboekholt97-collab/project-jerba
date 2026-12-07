@@ -108,7 +108,7 @@ uv run python -m jerba.cli unload --model qwen3:8b
 ## Repetitie (7 december 2026, ongeveer 10 minuten)
 
 Door de technische lead gedraaid en na ongeveer 10 minuten gestopt. Uitvoer:
-`data\m2a\soak61207-195159\` (buiten Git).
+`data/m2a/soak/20261207-195159/` (buiten Git).
 
 | Meting | Uitkomst |
 |---|---|
