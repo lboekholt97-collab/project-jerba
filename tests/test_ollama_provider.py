@@ -12,6 +12,7 @@ from jerba.ollama_provider import (
     OllamaProvider,
     OllamaSettings,
     ProviderError,
+    action_schema,
     build_messages,
 )
 from jerba.persistence import Store
@@ -195,3 +196,99 @@ def test_failing_ollama_degrades_to_one_wait_per_opportunity(config, tmp_path):
     assert all(o.action == "wait" for o in outcomes)
     assert len(calls) == 3  # exactly one call per opportunity, no retries
     assert "sentinel" not in json.dumps([o.message for o in outcomes] + [list(e) for e in events])
+
+
+# --- per-observation action schema (found in the first rehearsal: eat + target was rejected) ---
+
+
+def branches(observation):
+    return {b["properties"]["kind"]["enum"][0]: b for b in action_schema(observation)["anyOf"]}
+
+
+def minimal(branch):
+    """Smallest instance the schema allows for this branch."""
+    out = {}
+    for name in branch["required"]:
+        spec = branch["properties"][name]
+        out[name] = spec["enum"][0] if "enum" in spec else "hallo"
+    return out
+
+
+def opened(config, accept=True):
+    from jerba.simulation import apply
+
+    world = config.world()
+    world.inhabitants["mira"].activity = None
+    apply(world, "mira", "decision:0", '{"kind":"invite","target":"sam"}')
+    if accept:
+        cid = next(iter(world.conversations))
+        world.inhabitants["sam"].activity = None
+        apply(world, "sam", "decision:1", json.dumps({"kind": "accept", "conversation_id": cid}))
+    return world
+
+
+def test_schema_only_offers_possible_actions_without_targets_on_eat(config):
+    square = branches(observe(config.world(), "mira"))
+    assert set(square) == {"wait", "move", "eat", "invite"}  # not at home: no sleep
+    assert "target" not in square["eat"]["properties"]  # the rehearsal's rejected shape
+    assert square["move"]["properties"]["target"] == {"enum": ["mira_home"]}
+    assert square["invite"]["properties"]["target"] == {"enum": ["sam"]}
+    assert square["wait"]["additionalProperties"] is False
+
+    world = config.world()
+    world.inhabitants["mira"].room = "mira_home"
+    home = branches(observe(world, "mira"))
+    assert "sleep" in home and set(home["move"]["properties"]["target"]["enum"]) == {"square"}
+
+    world.rooms["mira_home"].food = 0
+    assert "eat" not in branches(observe(world, "mira"))
+
+
+def test_every_schema_branch_is_accepted_by_the_engine_shape(config):
+    from jerba.simulation import Action
+
+    observations = [observe(config.world(), "mira")]
+    pending = opened(config, accept=False)
+    observations += [observe(pending, "sam"), observe(pending, "mira")]
+    active = opened(config)
+    observations += [observe(active, "mira"), observe(active, "sam")]
+    for obs in observations:
+        for kind, branch in branches(obs).items():
+            assert Action.model_validate(minimal(branch)).kind == kind
+
+
+def test_schema_follows_conversation_role_and_turn(config):
+    pending = opened(config, accept=False)
+    assert set(branches(observe(pending, "sam"))) >= {"accept", "decline", "end"}
+    assert set(branches(observe(pending, "mira"))) & {"accept", "decline", "say"} == set()
+    assert "end" in branches(observe(pending, "mira"))
+    active = opened(config)
+    mira, sam = branches(observe(active, "mira")), branches(observe(active, "sam"))
+    assert "say" in mira and "say" not in sam and "end" in sam  # initiator speaks first
+    say = mira["say"]["properties"]
+    assert say["text"] == {"type": "string", "minLength": 1, "maxLength": 240}
+    assert "invite" not in mira  # no second conversation while one is open
+
+
+def test_schema_reveals_only_values_the_observation_already_holds(config):
+    obs = observe(opened(config), "mira")
+    blob = json.dumps(action_schema(obs), ensure_ascii=False)
+    assert "groene steen" not in blob and "blauw schrift" not in blob
+    for room in ("square", "mira_home", "sam_home"):
+        # Rooms appear only if the observation lists them (own room, home, destinations).
+        assert (room in blob) == (room in {obs.room, obs.home, *obs.destinations})
+
+
+def test_request_uses_the_observation_schema_and_eat_with_target_still_fails(config):
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return reply('{"kind":"eat","target":"mira_home"}')
+
+    p = provider_for(handler)
+    obs = observe(config.world(), "mira")
+    with pytest.raises(ProviderError) as caught:
+        p.decide(obs)
+    assert caught.value.reason == "invalid_action"  # the engine-side rule is unchanged
+    assert seen[0]["format"] == action_schema(obs) and "anyOf" in seen[0]["format"]

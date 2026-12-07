@@ -103,3 +103,19 @@ fine-tuning, vectordatabase, meerdere modellen tegelijk.
 2. Akkoord met de voorgestelde timeouts, 3-fouten-breaker en 8 ticks pauze?
 3. Mag de ruwe modelrespons lokaal in de database staan voor replay en analyse?
 4. Moet M1b.2 eerst gemerged zijn voordat `feat/m1c` start?
+
+## Aanvulling na de eerste repetitie (2026-12-07)
+
+De repetitie van 5 minuten liet twee afwijkingen van mijn eerste implementatie zien; beide
+zijn gecorrigeerd zonder de scope van dit ADR te verruimen.
+
+- **Hybride behoeftenbeleid.** PHASE_0_DECISION (goedgekeurd) bepaalt dat de engine urgente
+  behoeften afhandelt. Mijn eerste provider liet het model dat zelf doen. Nu beslist `needs.py`
+  bij honger >= 70 met voedsel in de kamer, en bij energie <= 30 (slapen thuis, anders naar huis),
+  zonder modelaanroep en ook als de breaker open staat. Drempels zijn de bestaande mock-/ADR 0003-
+  waarden en gelden fictief onder `m1c-1`. Alleen opt-in voor Ollama-runs; de mock is ongewijzigd.
+- **Schema per observatie.** Het platte actieschema stond `eat` met `target` toe terwijl de engine
+  dat afwijst (33 van 76 modelaanroepen faalden). Het verzoek bevat nu alleen acties die mogelijk
+  zijn, met doelen uit de eigen observatie. De engine valideert elk voorstel opnieuw.
+- **Rapport.** Faalpercentage per modelaanroep, overgeslagen en door regels beslist apart, en
+  herhaling ook per soort actie.

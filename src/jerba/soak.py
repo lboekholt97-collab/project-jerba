@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from jerba.mock_provider import Provider
+from jerba.observations import Observation
 from jerba.persistence import Store
 
 SAMPLE_FIELDS = (
@@ -148,6 +149,7 @@ def run_loop(
     steps: int | None,
     deadline: float | None,
     delay: float,
+    needs: Callable[[Observation], str | None] | None = None,
     out: Callable[[str], None] = print,
     sleep: Callable[[float], None] | None = None,
 ) -> int:
@@ -162,7 +164,7 @@ def run_loop(
             sleep(1)
             continue
         announced = False
-        result = store.step(provider)
+        result = store.step(provider, needs=needs)
         done += 1
         out(f"tick {result.tick}: {result.actor} {result.action} [{result.action_id}]")
         sleep(delay)
@@ -212,22 +214,36 @@ def build_report(store: Store, samples: Path | None = None) -> dict:
             current = current + 1 if item == previous else 1
             longest = max(longest, current)
         same = sum(a == b for a, b in zip(sequence, sequence[1:]))
+        kinds_only = [item.split(":")[0] for item in sequence]
+        same_kind = sum(a == b for a, b in zip(kinds_only, kinds_only[1:]))
         repeats[actor] = {
             "accepted": len(sequence),
             "same_as_previous_share": round(same / max(1, len(sequence) - 1), 3),
+            "same_kind_share": round(same_kind / max(1, len(sequence) - 1), 3),
             "longest_identical_run": longest,
+            "kinds": dict(Counter(kinds_only)),
         }
-    latency = [c["latency_ms"] for c in calls.values() if c.get("reason") != "breaker_open"]
+    latency = [
+        c["latency_ms"]
+        for c in calls.values()
+        if c.get("reason") != "breaker_open" and c.get("source") != "rules"
+    ]
     tokens = [c["prompt_tokens"] for c in calls.values() if c.get("prompt_tokens") is not None]
     quarter = max(1, len(tokens) // 4)
     world = store.state()
+    skipped = reasons.pop("breaker_open", 0)  # skipped calls are not model failures
+    by_rules = sum(c.get("source") == "rules" for c in calls.values())
+    attempts = len(rows) - skipped - by_rules
     report = {
         "decisions": len(rows),
         "ticks": world.tick,
         "accepted": accepted,
         "engine_rejected": engine_rejected,
         "provider_failures": dict(reasons),
-        "provider_failure_share": round(sum(reasons.values()) / max(1, len(rows)), 3),
+        "model_calls": attempts,
+        "rules_decisions": by_rules,
+        "provider_failure_share": round(sum(reasons.values()) / max(1, attempts), 3),
+        "breaker_skipped_share": round(skipped / max(1, len(rows)), 3),
         "accepted_actions": dict(kinds),
         "repetition": repeats,
         "say_texts": {"total": len(says), "distinct": len(set(says))},
@@ -241,7 +257,7 @@ def build_report(store: Store, samples: Path | None = None) -> dict:
             "mean_last_quarter": _mean(tokens[-quarter:]),
             "max": max(tokens, default=None),
         },
-        "breaker": {**store.breaker().__dict__, "skipped_calls": reasons["breaker_open"]},
+        "breaker": {**store.breaker().__dict__, "skipped_calls": skipped},
         "probes": store.probes(),
     }
     if samples is not None and samples.is_file():
@@ -272,16 +288,21 @@ def render(report: dict) -> str:
     lines = [
         f"Beslissingen {report['decisions']} | ticks {report['ticks']} | "
         f"geaccepteerd {report['accepted']} | door engine afgewezen {report['engine_rejected']}",
-        f"Providerfouten (wachtfallback): {report['provider_failures'] or 'geen'} "
-        f"= {report['provider_failure_share']:.1%} van alle beslissingen",
+        f"Door regels beslist (urgente behoefte): {report['rules_decisions']}",
+        f"Modelaanroepen {report['model_calls']}; fouten (wachtfallback): "
+        f"{report['provider_failures'] or 'geen'} = "
+        f"{report['provider_failure_share']:.1%} van de aanroepen",
+        f"Overgeslagen door breaker: {report['breaker']['skipped_calls']} beslissingen = "
+        f"{report['breaker_skipped_share']:.1%} van alle beslissingen",
         f"Geaccepteerde acties: {report['accepted_actions']}",
         f"Uitspraken: {report['say_texts']['total']} totaal, "
         f"{report['say_texts']['distinct']} verschillend",
     ]
     for actor, r in sorted(report["repetition"].items()):
         lines.append(
-            f"Herhaling {actor}: {r['same_as_previous_share']:.0%} gelijk aan vorige, "
-            f"langste reeks {r['longest_identical_run']}"
+            f"Herhaling {actor}: {r['same_as_previous_share']:.0%} zelfde actie+doel, "
+            f"{r['same_kind_share']:.0%} zelfde soort, langste reeks {r['longest_identical_run']} "
+            f"| soorten {r['kinds']}"
         )
     lat, tok = report["latency_ms"], report["prompt_tokens"]
     lines.append(f"Latentie ms: p50 {lat['p50']} | p95 {lat['p95']} | max {lat['max']}")

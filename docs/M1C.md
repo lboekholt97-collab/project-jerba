@@ -11,6 +11,8 @@ valideert die opnieuw. Er zijn geen tools, geen retries en maximaal 4096 tekens 
 | Onderdeel | Gedrag |
 |---|---|
 | `--provider ollama` | Vraagt per besliskans één actie aan het model (`qwen3:8b` standaard) |
+| Behoeftenbeleid | Urgente honger (>= 70, voedsel hier) en energie (<= 30) beslist de code zelf, zonder model en ook bij open breaker. Het model kiest alleen de rest |
+| Schema | Het model krijgt per observatie alleen de nu mogelijke acties en doelen te zien; de engine controleert alles nogmaals |
 | Foutafhandeling | Time-out (5 s verbinden, 30 s lezen), ongeldige JSON/actie, lege of te lange output, onbereikbaar, model ontbreekt: altijd één wachtactie |
 | Circuit-breaker | 3 fouten achter elkaar: 8 ticks geen aanroepen; daarna één proefaanroep. Staat blijft bewaard bij herstart |
 | Tokenbudget | `num_ctx` 4096, prompt hoogstens 3000 tokens (schatting 3 tekens/token), output 512. Te lang: oudste herinnering, dan oudste claim, alleen uit de prompt |
@@ -90,9 +92,11 @@ Alles staat buiten Git (`data/` is genegeerd) en bevat geen echte persoonsgegeve
 
 | Regel | Betekenis |
 |---|---|
-| Providerfouten | Beslissingen waar het model faalde en de wereld wachtte, per oorzaak |
+| Door regels beslist | Urgente behoeften die de code zelf afhandelde; geen modelaanroep |
+| Modelaanroepen / fouten | Aanroepen waar het model faalde en de wereld wachtte, per oorzaak, als aandeel van de aanroepen |
+| Overgeslagen door breaker | Beslissingen zonder aanroep omdat het model te vaak faalde; apart van de fouten |
 | Door engine afgewezen | Geldige JSON, maar de actie was niet toegestaan (bijvoorbeeld eten zonder voedsel) |
-| Herhaling | Aandeel beslissingen gelijk aan de vorige van dezelfde inwoner, en de langste reeks |
+| Herhaling | Aandeel gelijk aan de vorige (zelfde actie+doel, en alleen zelfde soort), langste reeks en aantal per soort |
 | Uitspraken | Hoeveel verschillende zinnen er gezegd zijn; weinig variatie wijst op herhaling |
 | Latentie | p50 is typisch, p95 is de trage staart in milliseconden |
 | Prompttokens | Gemiddelde eerste en laatste kwart; stijgt dit steeds, dan groeit de context |
@@ -104,7 +108,7 @@ Alles staat buiten Git (`data/` is genegeerd) en bevat geen echte persoonsgegeve
 Dit zijn mijn voorstellen, geen resultaten en geen eerder vastgestelde normen:
 
 1. De run duurt 120 minuten zonder crash, databasefout of handmatig ingrijpen.
-2. Providerfouten zijn hoogstens 5% van alle beslissingen en de breaker blijft zelden open.
+2. Fouten zijn hoogstens 5% van de modelaanroepen en door de breaker overgeslagen beslissingen hoogstens 5% van alle beslissingen.
 3. Prompttokens in het laatste kwart liggen niet meer dan 20% boven het eerste kwart (begrensde context).
 4. Het vrije systeem-RAM zakt niet onder 2 GB en het Ollama-geheugen groeit niet gestaag door.
 5. De GPU-temperatuur blijft onder 80 °C; de eerdere benchmark liet een gemeten piek van ongeveer 58 °C zien.
@@ -113,6 +117,18 @@ Dit zijn mijn voorstellen, geen resultaten en geen eerder vastgestelde normen:
 Wat dit niet bewijst: of de gesprekken en keuzes inhoudelijk goed zijn. Het rapport telt herhaling en
 fouten, maar een mens moet de uitspraken in `observe`/`status` beoordelen. Eén run met twee
 inwoners zegt niets over vijf inwoners of over andere hardware.
+
+## Bevindingen uit de eerste repetitie (5 minuten, 7 december 2026)
+
+- 526 beslissingen; 33 van 76 modelaanroepen faalden (`invalid_action`), daarna opende de breaker en werden
+  450 beslissingen overgeslagen. Oorzaak: het model stelde `eat` met een doel voor, wat de engine afwijst.
+  Opgelost met een schema per observatie en het hybride behoeftenbeleid hierboven.
+- Latentie p50 379 ms, p95 449 ms; Ollama-proces ongeveer 128 MB RAM (het model zit in VRAM), GPU-geheugen
+  piek 6781 MiB van 8192 MiB, temperatuur piek 52 C, vrij systeem-RAM minimaal 3484 MB. Dit zijn 10 samples
+  in 5 minuten en dus geen langetermijnbewijs.
+- Beide inwoners liepen ongeveer 40 ticks lang alleen heen en weer. Het model kiest voor niet-urgente
+  toestanden graag `eat`; een drempel in de prompt veranderde dat niet. Dit is een kwaliteitsbevinding voor
+  de soak en voor een latere promptronde, geen reden om het model nu te vervangen.
 
 ## Beperkingen
 

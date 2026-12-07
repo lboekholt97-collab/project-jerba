@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from jerba.configuration import WorldConfig
 from jerba.domain import CONVERSATION_VERSION
 from jerba.mock_provider import MockProvider, Provider
+from jerba.needs import urgent_action
 from jerba.observations import observe
 from jerba.persistence import Store
 from jerba.soak import Sampler, build_report, render, run_loop
@@ -168,7 +169,14 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "run":
                 provider = make_provider(args.provider, args.model, store)
                 try:
-                    run_loop(store, provider, steps=args.steps, deadline=None, delay=args.delay)
+                    run_loop(
+                        store,
+                        provider,
+                        steps=args.steps,
+                        deadline=None,
+                        delay=args.delay,
+                        needs=urgent_action if args.provider == "ollama" else None,
+                    )
                 except KeyboardInterrupt:
                     print("Gestopt; hervatten gebruikt de laatste gecommitte tick.")
                 stats = getattr(provider, "stats", None)
@@ -202,7 +210,14 @@ def soak_run(store: Store, args: argparse.Namespace) -> int:
     print(f"Soak {args.minutes:g} minuten; uitvoer in {out}. Ctrl+C stopt netjes.")
     deadline = time.monotonic() + args.minutes * 60
     try:
-        run_loop(store, provider, steps=None, deadline=deadline, delay=args.delay)
+        run_loop(
+            store,
+            provider,
+            steps=None,
+            deadline=deadline,
+            delay=args.delay,
+            needs=urgent_action,
+        )
     except KeyboardInterrupt:
         print("Soak vroegtijdig gestopt; rapport volgt.")
     finally:

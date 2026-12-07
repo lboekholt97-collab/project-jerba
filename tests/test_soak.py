@@ -238,3 +238,34 @@ def test_soak_run_writes_samples_and_reports_even_when_interrupted(monkeypatch, 
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert report["decisions"] > 0 and report["resources"]["gpu_temp_c_peak"] == 55
     assert "Beslissingen" in (out / "report.txt").read_text(encoding="utf-8")
+
+
+def test_report_separates_model_failures_from_breaker_skips(config, tmp_path):
+    class Down:
+        def decide(self, observation):
+            raise TimeoutError("x")
+
+    with Store(tmp_path / "w.sqlite3", config) as store:
+        for _ in range(12):
+            store.step(Down())
+        report = soak.build_report(store)
+        text = soak.render(report)
+    skipped = report["breaker"]["skipped_calls"]
+    assert report["decisions"] == 12 and skipped > 0
+    assert report["model_calls"] == 12 - skipped
+    assert report["provider_failures"] == {"exception": report["model_calls"]}
+    assert report["provider_failure_share"] == 1.0  # every real attempt failed
+    assert report["breaker_skipped_share"] == round(skipped / 12, 3)
+    assert "breaker_open" not in report["provider_failures"] and "Overgeslagen" in text
+
+
+def test_repetition_counts_kind_even_when_the_target_alternates(config, tmp_path):
+    moves = ['{"kind":"move","target":"mira_home"}', '{"kind":"move","target":"square"}'] * 6
+    provider = fake_ollama(moves)
+    with Store(tmp_path / "w.sqlite3", config) as store:
+        for _ in range(len(moves)):
+            store.step(provider)
+        repeats = soak.build_report(store)["repetition"]
+    # The rehearsal showed pure ping-pong that "same action+target" reported as 0%.
+    assert any(r["same_kind_share"] > 0.5 for r in repeats.values())
+    assert all("move" in r["kinds"] for r in repeats.values() if r["accepted"])

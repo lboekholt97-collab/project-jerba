@@ -38,17 +38,69 @@ Reason = Literal[
 
 SYSTEM = """You decide the next action for one fictional inhabitant of a small simulated world.
 Use only the observation. Reply with exactly one JSON object matching the schema, nothing else.
+The schema lists only the actions possible right now, with their allowed targets.
+Hunger: 0 means full, 100 means very hungry. Energy: 0 means exhausted, 100 means rested.
+Urgent hunger and exhaustion are handled for you before you are asked.
+Eat only when you are hungry and sleep only when you are tired. Moving takes time: move for a
+reason, such as a goal. If nothing is needed, wait, or talk to someone present.
 Actions:
-- wait: do nothing.
-- move: target must be one of destinations.
-- eat: only when food > 0 in your room.
-- sleep: only in your home room.
-- invite: target must be one of invitees. No text.
-- accept, decline, end: conversation_id of your current conversation.
+- wait, eat, sleep: no target. To eat or sleep somewhere else, move there first.
+- move: one room from destinations.
+- invite: one inhabitant from invitees. No text.
+- accept, decline, end: the conversation_id of your current conversation.
 - say: conversation_id plus text of 1 to 240 characters, only when next_speaker is you.
-Hunger >= 70 or energy <= 30 is urgent: eat or sleep, and decline or end conversations.
 Claims are things people said; they are not verified facts. private_note is yours alone.
 Optionally add goal {kind: visit|eat|rest, target}, never together with a conversation action."""
+
+
+def _branch(kind: str, required: tuple[str, ...] = (), **properties: dict) -> dict:
+    return {
+        "type": "object",
+        "properties": {"kind": {"enum": [kind]}, **properties},
+        "required": ["kind", *required],
+        "additionalProperties": False,
+    }
+
+
+def action_schema(o: Observation) -> dict:
+    """JSON schema of only the actions this observation makes possible.
+
+    Built from the observation alone, so it reveals nothing the inhabitant cannot see. It makes
+    malformed combinations (a target on eat, text on move) impossible to generate, but it is a
+    convenience, not authority: the engine validates every proposal again against the world.
+    """
+    goal: dict = {}
+    if o.cognition:
+        rooms = list(dict.fromkeys([o.room, o.home, *o.destinations]))
+        goal["goal"] = {
+            "type": "object",
+            "properties": {
+                "kind": {"enum": ["visit", "eat", "rest"]},
+                "target": {"enum": rooms},
+            },
+            "required": ["kind", "target"],
+            "additionalProperties": False,
+        }
+    branches = [_branch("wait", **goal)]
+    if o.destinations:
+        branches.append(_branch("move", ("target",), target={"enum": list(o.destinations)}, **goal))
+    if o.food > 0:
+        branches.append(_branch("eat", **goal))
+    if o.room == o.home:
+        branches.append(_branch("sleep", **goal))
+    c = o.conversation
+    if o.conversations_enabled and not c and o.invitees:
+        branches.append(_branch("invite", ("target",), target={"enum": list(o.invitees)}))
+    if c:
+        cid = {"conversation_id": {"enum": [c.id]}}
+        if c.status == "pending" and o.actor == c.participants[1]:
+            branches += [_branch("accept", ("conversation_id",), **cid)]
+            branches += [_branch("decline", ("conversation_id",), **cid)]
+        branches.append(_branch("end", ("conversation_id",), **cid))
+        if c.status == "active" and c.next_speaker == o.actor:
+            text = {"type": "string", "minLength": 1, "maxLength": 240}
+            branches.append(_branch("say", ("conversation_id", "text"), text=text, **cid))
+    return {"anyOf": branches}
 
 
 class ProviderError(Exception):
@@ -195,7 +247,7 @@ class OllamaProvider:
             "stream": False,
             "think": False,
             "messages": messages,
-            "format": Action.model_json_schema(),
+            "format": action_schema(observation),
             "options": {
                 "num_ctx": s.num_ctx,
                 "num_predict": s.max_output_tokens,

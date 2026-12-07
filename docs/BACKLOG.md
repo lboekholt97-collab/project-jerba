@@ -10,7 +10,11 @@ explaining each step) and are not claimed here.
 Checks run by the agent on 2026-12-07: `ruff check .`, `ruff format --check .` and
 `git diff --check` pass; `pytest` 197 passed using mocks and a fake HTTP transport, with
 `--basetemp` outside the default temp folder (its permissions fail on this machine).
-No real model call has been made by the agent.
+The agent made a handful of one-shot local Ollama calls (about 11, fictional fixture data) to check
+that the action schema is accepted and that urgent needs are answered by rules; no soak was run
+by the agent. The user's 5-minute rehearsal found a schema flaw (91.8% fallback) and the missing
+hybrid needs policy; both are fixed (ADR 0004 addendum). Observed with the real model: for
+non-urgent states it prefers `eat` even at hunger 20; prompt wording alone did not change that.
 Limitations: prompt wording is a first version; token budget is an estimate (3 characters per
 token) next to Ollama's real counts; sampler is Windows/NVIDIA only; model output is not
 deterministic, so replay uses recorded decisions. Push/PR/merge for M1c is not authorized.

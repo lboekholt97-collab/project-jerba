@@ -13,7 +13,7 @@ from pydantic import TypeAdapter
 from jerba.configuration import WorldConfig
 from jerba.domain import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
 from jerba.mock_provider import Provider
-from jerba.observations import observe
+from jerba.observations import Observation, observe
 from jerba.provider_guard import BreakerState, is_open, record
 from jerba.simulation import Outcome, apply, prepare
 
@@ -35,6 +35,7 @@ class Proposal:
     reason: str | None
     latency_ms: int
     details: dict
+    source: str = "provider"  # "rules" when code answered an urgent need without the model
 
 
 class Store:
@@ -115,8 +116,15 @@ class Store:
             )
         )
 
-    def step(self, provider: Provider, *, fault: FaultHook | None = None) -> Outcome:
-        return self._transition(proposal=self._consult(provider), fault=fault)
+    def step(
+        self,
+        provider: Provider,
+        *,
+        needs: Callable[[Observation], str | None] | None = None,
+        fault: FaultHook | None = None,
+    ) -> Outcome:
+        """One decision. `needs` is an opt-in rule hook that may answer before the provider."""
+        return self._transition(proposal=self._consult(provider, needs), fault=fault)
 
     def submit(
         self, action_id: str, actor: str, proposal: str, *, fault: FaultHook | None = None
@@ -126,7 +134,9 @@ class Store:
             raise ValueError("Invalid action ID")
         return self._transition(request=(action_id, actor, proposal), fault=fault)
 
-    def _consult(self, provider: Provider) -> Proposal:
+    def _consult(
+        self, provider: Provider, needs: Callable[[Observation], str | None] | None = None
+    ) -> Proposal:
         """Ask the provider without holding the write lock: inference may take many seconds.
 
         The result only counts if the committed state is unchanged when the write transaction
@@ -134,12 +144,18 @@ class Store:
         """
         world = self.state()
         actor, _ = prepare(world)  # in memory only; recomputed identically when committing
+        observation = observe(world, actor)
+        forced = needs(observation) if needs is not None else None
+        if forced is not None:
+            # Urgent needs are served by rules even while the breaker is open; the provider
+            # is neither called nor judged, so the breaker state is left alone.
+            return Proposal(world.decisions, actor, self._bounded(forced), None, 0, {}, "rules")
         if is_open(self.breaker(), world.tick):
             return Proposal(world.decisions, actor, "", "breaker_open", 0, {})
         started = time.monotonic()
         raw, reason = "", None
         try:
-            raw = provider.decide(observe(world, actor))
+            raw = provider.decide(observation)
         except Exception as error:
             # No retries. Only a short reason code is kept, never exception text.
             reason = getattr(error, "reason", None)
@@ -235,6 +251,12 @@ class Store:
         return BreakerState(**value) if isinstance(value, dict) else BreakerState()
 
     def _record_call(self, action_id: str, proposal: Proposal, tick: int) -> None:
+        if proposal.source == "rules":
+            self._put(
+                f"provider_call:{action_id}",
+                {"source": "rules", "reason": None, "latency_ms": 0, "tick": tick},
+            )
+            return
         before = self.breaker()
         # A skipped call says nothing about the provider; counting it would extend the pause.
         after = (
