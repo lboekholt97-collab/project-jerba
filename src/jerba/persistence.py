@@ -2,8 +2,10 @@
 
 import json
 import sqlite3
+import time
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
@@ -12,6 +14,7 @@ from jerba.configuration import WorldConfig
 from jerba.domain import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
 from jerba.mock_provider import Provider
 from jerba.observations import observe
+from jerba.provider_guard import BreakerState, is_open, record
 from jerba.simulation import Outcome, apply, prepare
 
 FaultHook = Callable[[str], None]
@@ -20,6 +23,18 @@ WORLD_ADAPTER = TypeAdapter(World)
 
 def canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+
+@dataclass(frozen=True)
+class Proposal:
+    """A provider answer obtained outside the write transaction, not yet authoritative."""
+
+    decisions: int
+    actor: str
+    raw: str
+    reason: str | None
+    latency_ms: int
+    details: dict
 
 
 class Store:
@@ -101,7 +116,7 @@ class Store:
         )
 
     def step(self, provider: Provider, *, fault: FaultHook | None = None) -> Outcome:
-        return self._transition(provider=provider, fault=fault)
+        return self._transition(proposal=self._consult(provider), fault=fault)
 
     def submit(
         self, action_id: str, actor: str, proposal: str, *, fault: FaultHook | None = None
@@ -111,10 +126,45 @@ class Store:
             raise ValueError("Invalid action ID")
         return self._transition(request=(action_id, actor, proposal), fault=fault)
 
+    def _consult(self, provider: Provider) -> Proposal:
+        """Ask the provider without holding the write lock: inference may take many seconds.
+
+        The result only counts if the committed state is unchanged when the write transaction
+        starts. An open circuit breaker skips the call and yields the wait fallback.
+        """
+        world = self.state()
+        actor, _ = prepare(world)  # in memory only; recomputed identically when committing
+        if is_open(self.breaker(), world.tick):
+            return Proposal(world.decisions, actor, "", "breaker_open", 0, {})
+        started = time.monotonic()
+        raw, reason = "", None
+        try:
+            raw = provider.decide(observe(world, actor))
+        except Exception as error:
+            # No retries. Only a short reason code is kept, never exception text.
+            reason = getattr(error, "reason", None)
+            reason = reason if isinstance(reason, str) else "exception"
+        latency = round((time.monotonic() - started) * 1000)
+        details = getattr(provider, "last_call", None)
+        return Proposal(
+            world.decisions,
+            actor,
+            self._bounded(raw),
+            reason,
+            latency,
+            {
+                "prompt_tokens": getattr(details, "prompt_tokens", None),
+                "output_tokens": getattr(details, "output_tokens", None),
+                "raw": getattr(details, "raw", None) if reason else None,
+            }
+            if details is not None
+            else {},
+        )
+
     def _transition(
         self,
         *,
-        provider: Provider | None = None,
+        proposal: Proposal | None = None,
         request: tuple[str, str, str] | None = None,
         fault: FaultHook | None = None,
     ) -> Outcome:
@@ -137,13 +187,10 @@ class Store:
                 if requested_actor != actor:
                     raise ValueError("Request unavailable")
             else:
-                action_id = f"decision:{world.decisions}"
-                assert provider is not None
-                try:
-                    raw = provider.decide(observe(world, actor))
-                except Exception:
-                    # M1a's local mock has no retries; external deadlines belong to M1c.
-                    raw = ""
+                assert proposal is not None
+                if (proposal.decisions, proposal.actor) != (world.decisions, actor):
+                    raise ValueError("State changed during provider call")
+                action_id, raw = f"decision:{world.decisions}", proposal.raw
             raw = self._bounded(raw)
             outcome, started = apply(world, actor, action_id, raw)
             self.connection.execute(
@@ -155,6 +202,8 @@ class Store:
                     "INSERT INTO events(action_id, actor, body) VALUES (?, ?, ?)",
                     (event.action_id, event.actor, canonical(asdict(event))),
                 )
+            if proposal is not None:
+                self._record_call(action_id, proposal, world.tick)
             self.connection.execute(
                 "UPDATE checkpoint SET state=? WHERE id=1", (canonical(asdict(world)),)
             )
@@ -167,6 +216,80 @@ class Store:
         except BaseException:
             if self.connection.in_transaction:
                 self.connection.rollback()
+            raise
+
+    # Provider telemetry lives in the existing metadata table, so the relational schema stays 1.
+    # It is administrator data (decision-linked) and never enters observations or memories.
+
+    def _put(self, key: str, value: object) -> None:
+        self.connection.execute(
+            "INSERT OR REPLACE INTO metadata VALUES (?, ?)", (key, canonical(value))
+        )
+
+    def _get(self, key: str) -> object | None:
+        row = self.connection.execute("SELECT value FROM metadata WHERE key=?", (key,)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def breaker(self) -> BreakerState:
+        value = self._get("provider_breaker")
+        return BreakerState(**value) if isinstance(value, dict) else BreakerState()
+
+    def _record_call(self, action_id: str, proposal: Proposal, tick: int) -> None:
+        before = self.breaker()
+        # A skipped call says nothing about the provider; counting it would extend the pause.
+        after = (
+            before
+            if proposal.reason == "breaker_open"
+            else record(before, tick, proposal.reason is None)
+        )
+        if after != before:
+            self._put("provider_breaker", asdict(after))
+        if proposal.reason is not None or proposal.details:
+            body = {
+                "reason": proposal.reason,
+                "latency_ms": proposal.latency_ms,
+                "tick": tick,
+                **proposal.details,
+            }
+            self._put(f"provider_call:{action_id}", body)
+
+    def provider_calls(self) -> list[tuple[str, dict]]:
+        """Administrator telemetry, in decision order."""
+        rows = self.connection.execute(
+            "SELECT key, value FROM metadata WHERE key LIKE 'provider_call:%' ORDER BY rowid"
+        )
+        return [(key.split(":", 1)[1], json.loads(value)) for key, value in rows]
+
+    def record_probe(self, info: dict[str, str]) -> bool:
+        """Append a model/version record; True when the model digest changed since last run."""
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            probes = self._get("provider_probes")
+            probes = probes if isinstance(probes, list) else []
+            previous = [p for p in probes if p.get("model") == info.get("model")]
+            changed = bool(previous) and previous[-1].get("digest") != info.get("digest")
+            probes.append({**info, "at_utc": datetime.now(UTC).isoformat(timespec="seconds")})
+            self._put("provider_probes", probes[-20:])
+            self.connection.commit()
+            return changed
+        except BaseException:
+            self.connection.rollback()
+            raise
+
+    def probes(self) -> list[dict]:
+        value = self._get("provider_probes")
+        return value if isinstance(value, list) else []
+
+    def paused(self) -> bool:
+        return self._get("paused") is True
+
+    def set_paused(self, paused: bool) -> None:
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            self._put("paused", paused)
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
             raise
 
     @staticmethod

@@ -17,6 +17,7 @@ from pydantic import Field, field_validator, model_validator
 
 from jerba.configuration import Boundary
 from jerba.observations import Observation
+from jerba.provider_guard import CallDetails
 from jerba.simulation import Action
 
 MAX_OUTPUT_CHARS = 4096
@@ -137,6 +138,7 @@ class OllamaProvider:
         self.client = client or httpx.Client(trust_env=False)
         self.stats: Counter[str] = Counter()
         self.last_error: Reason | None = None
+        self.last_call = CallDetails()
 
     def _timeout(self) -> httpx.Timeout:
         s = self.settings
@@ -174,6 +176,7 @@ class OllamaProvider:
 
     def decide(self, observation: Observation) -> str:
         self.stats["calls"] += 1
+        self.last_call = CallDetails()
         try:
             raw = self._propose(observation)
         except ProviderError as error:
@@ -220,6 +223,7 @@ class OllamaProvider:
         if not isinstance(content, str):
             raise ProviderError("bad_response")
         self._count_tokens(answer)
+        self.last_call.raw = content[:MAX_OUTPUT_CHARS]  # kept for admin diagnosis on failure
         if not content.strip():
             raise ProviderError("empty")
         if len(content) > MAX_OUTPUT_CHARS:
@@ -233,14 +237,31 @@ class OllamaProvider:
         except ValueError:
             # Only classifies for statistics; the engine validates again independently.
             raise ProviderError("invalid_action") from None
+        self.last_call.raw = None  # accepted output is recorded as the decision itself
         return content
 
     def _count_tokens(self, answer: dict) -> None:
         prompt, output = answer.get("prompt_eval_count"), answer.get("eval_count")
         if isinstance(prompt, int) and not isinstance(prompt, bool):
+            self.last_call.prompt_tokens = prompt
             self.stats["prompt_tokens"] += prompt
             self.stats["max_prompt_tokens"] = max(self.stats["max_prompt_tokens"], prompt)
             if prompt > self.settings.max_prompt_tokens:
                 self.stats["over_budget"] += 1
         if isinstance(output, int) and not isinstance(output, bool):
+            self.last_call.output_tokens = output
             self.stats["output_tokens"] += output
+
+    def unload(self) -> None:
+        """Ask Ollama to free the model's RAM/VRAM now (keep_alive 0)."""
+        body = {"model": self.settings.model, "keep_alive": 0}
+        try:
+            response = self.client.post(
+                self.settings.base_url + "/api/generate", json=body, timeout=self._timeout()
+            )
+        except httpx.TimeoutException:
+            raise ProviderError("timeout") from None
+        except httpx.HTTPError:
+            raise ProviderError("unreachable") from None
+        if response.status_code != 200:
+            raise ProviderError("http_error")
