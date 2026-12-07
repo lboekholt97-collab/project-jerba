@@ -17,14 +17,33 @@ def urgent_action(o: Observation) -> str | None:
     """Proposal JSON for an urgent need, or None when the model may choose freely.
 
     Energy outranks hunger. Only means visible in the observation are used: a bed means being
-    at home, food means food in the current room. Without means the model still chooses,
-    with the full set of legal actions.
+    at home, food means food in the current room (M2a: carried, or in an accessible container
+    here). In M2a the way home follows the actor's own route. Without means the model still
+    chooses, with the full set of legal actions.
     """
     if o.energy <= URGENT_ENERGY:
         if o.room == o.home:
             return Action(kind="sleep").model_dump_json()
-        if o.home in o.destinations:
-            return Action(kind="move", target=o.home).model_dump_json()
+        step = o.home if o.home in o.destinations else dict(o.routes).get(o.home)
+        if step is not None:
+            return Action(kind="move", target=step).model_dump_json()
+    if o.hunger >= URGENT_HUNGER and o.items_enabled:
+        return _urgent_food(o)
     if o.hunger >= URGENT_HUNGER and o.food > 0:
         return Action(kind="eat").model_dump_json()
+    return None
+
+
+def _urgent_food(o: Observation) -> str | None:
+    """M2a: eat what is carried, else take food from an accessible container here."""
+    for view in o.inventory:
+        if view.edible:
+            return Action(kind="eat", item=view.item).model_dump_json()
+    if o.inventory_space:
+        for c in o.containers:
+            for view in c.items if c.accessible else ():
+                if view.edible:
+                    amount = min(2, o.inventory_space, view.quantity)
+                    action = Action(kind="take", target=c.id, item=view.item, quantity=amount)
+                    return action.model_dump_json()
     return None

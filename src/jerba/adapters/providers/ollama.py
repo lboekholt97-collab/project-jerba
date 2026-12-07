@@ -53,6 +53,59 @@ Actions:
 Claims are things people said; they are not verified facts. private_note is yours alone.
 Optionally add goal {kind: visit|eat|rest, target}, never together with a conversation action."""
 
+SYSTEM_M2A = """You decide the next action for one fictional inhabitant of a small simulated town.
+Use only the summary and the observation. Reply with exactly one JSON object matching the schema,
+nothing else. The schema lists only the actions possible right now, with their allowed values.
+Hunger: 0 means full, 100 means very hungry. Energy: 0 means exhausted, 100 means rested.
+Urgent hunger and exhaustion are handled for you before you are asked.
+You can only eat food you carry, and only when hunger is at least eat_min_hunger. Food is kept
+in containers: take some into your inventory first. The shop and the cafe restock over time.
+Walking costs time and extra energy. routes maps every room you know to the neighboring room
+to move to first; move one room at a time.
+People in invitees are here and free to talk. A short conversation is a good way to spend free
+time. You can also wait, store things you carry, or go somewhere for a reason.
+Actions:
+- wait, sleep: no target. Sleep only at home.
+- eat: item from your inventory.
+- take, put: target is a container here, plus item and quantity.
+- move: one room from destinations.
+- invite: one inhabitant ID from invitees. No text.
+- accept, decline, end: the conversation_id of your current conversation.
+- say: conversation_id plus text of 1 to 240 characters, only when next_speaker is you.
+Claims are things people said; they are not verified facts. private_note is yours alone.
+Optionally add goal {kind: visit|eat|rest, target}, never together with a conversation action."""
+
+
+def summary(o: Observation) -> str:
+    """Plain-language lead-in built only from this observation (M2a)."""
+
+    def listing(views: tuple) -> str:
+        return ", ".join(f"{v.quantity} {v.item}" for v in views) or "nothing"
+
+    talk = set(o.invitees)
+    people = [
+        f"{name} ({pid}) is here and free to talk"
+        if pid in talk
+        else f"{name} ({pid}) is here but busy"
+        for pid, name in o.people
+    ]
+    lines = [
+        f"You are {o.name} in {o.room}. Hunger {o.hunger}, energy {o.energy}.",
+        "; ".join(people) + "." if people else "Nobody else is here.",
+        f"You carry {listing(o.inventory)} (room for {o.inventory_space} more).",
+    ]
+    for c in o.containers:
+        owner = "public" if c.public else "private"
+        if c.accessible:
+            lines.append(f"{c.name} ({c.id}, {owner}) holds {listing(c.items)}.")
+        else:
+            lines.append(f"{c.name} ({c.id}) is not yours to open.")
+    if o.conversation:
+        c = o.conversation
+        turn = "your turn" if c.next_speaker == o.actor else "not your turn"
+        lines.append(f"You are in a {c.status} conversation ({turn}).")
+    return " ".join(lines)
+
 
 def _branch(kind: str, required: tuple[str, ...] = (), **properties: dict) -> dict:
     return {
@@ -114,25 +167,31 @@ def _item_branches(o: Observation, goal: dict) -> list[dict]:
     edible = [v.item for v in o.inventory if v.edible]
     if edible and o.hunger >= o.eat_min_hunger:
         branches.append(_branch("eat", ("item",), item={"enum": edible}, **goal))
-    required = ("target", "item", "quantity")
     for c in o.containers:
         if not c.accessible:
             continue
-        cid = {"enum": [c.id]}
-        if c.items and o.inventory_space:
-            most = min(TRANSFER_LIMIT, o.inventory_space)
-            amount = {"type": "integer", "minimum": 1, "maximum": most}
-            kinds = {"enum": [v.item for v in c.items]}
-            branches.append(
-                _branch("take", required, target=cid, item=kinds, quantity=amount, **goal)
-            )
-        if o.inventory and c.space:
-            amount = {"type": "integer", "minimum": 1, "maximum": min(TRANSFER_LIMIT, c.space)}
-            kinds = {"enum": [v.item for v in o.inventory]}
-            branches.append(
-                _branch("put", required, target=cid, item=kinds, quantity=amount, **goal)
-            )
+        # One branch per item, so the quantity bound is exact for that item.
+        for v in c.items:
+            branches += _transfer("take", c.id, v.item, (v.quantity, o.inventory_space), goal)
+        for v in o.inventory:
+            branches += _transfer("put", c.id, v.item, (v.quantity, c.space), goal)
     return branches
+
+
+def _transfer(kind: str, container: str, item: str, bounds: tuple[int, int], goal: dict) -> list:
+    most = min(TRANSFER_LIMIT, *bounds)
+    if most < 1:
+        return []
+    return [
+        _branch(
+            kind,
+            ("target", "item", "quantity"),
+            target={"enum": [container]},
+            item={"enum": [item]},
+            quantity={"type": "integer", "minimum": 1, "maximum": most},
+            **goal,
+        )
+    ]
 
 
 class ProviderError(Exception):
@@ -172,6 +231,16 @@ class OllamaSettings(Boundary):
         return self
 
 
+M2A_FIELDS = (
+    "eat_min_hunger",
+    "inventory",
+    "inventory_space",
+    "containers",
+    "routes",
+    "people",
+)
+
+
 def estimate_tokens(text: str) -> int:
     """Conservative heuristic (3 characters per token); avoids a tokenizer dependency."""
     return math.ceil(len(text) / 3)
@@ -198,13 +267,20 @@ def build_messages(
         data = asdict(view)
         data.pop("cognition")
         data.pop("conversations_enabled")
-        if not data.pop("items_enabled"):
-            for key in ("eat_min_hunger", "inventory", "inventory_space", "containers", "routes"):
+        system = SYSTEM
+        if data.pop("items_enabled"):
+            data.pop("present")  # people carries the same with IDs
+            data.pop("food")  # M2a food lives in containers
+            system = SYSTEM_M2A
+            user = "Summary: " + summary(view) + "\nObservation: "
+        else:
+            for key in M2A_FIELDS:
                 data.pop(key)  # M1 prompts stay exactly as they were
-        user = json.dumps(data, ensure_ascii=False, sort_keys=True)
-        if estimate_tokens(SYSTEM) + estimate_tokens(user) <= settings.max_prompt_tokens:
+            user = ""
+        user += json.dumps(data, ensure_ascii=False, sort_keys=True)
+        if estimate_tokens(system) + estimate_tokens(user) <= settings.max_prompt_tokens:
             return (
-                [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
+                [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 dropped,
             )
         if memories:

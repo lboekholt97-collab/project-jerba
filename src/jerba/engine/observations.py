@@ -73,6 +73,7 @@ class Observation:
     inventory_space: int = 0
     containers: tuple[ContainerView, ...] = ()
     routes: tuple[tuple[str, str], ...] = ()  # M2a: (known room, neighbor to move to first)
+    people: tuple[tuple[str, str], ...] = ()  # M2a: (ID, name) of others here, one form for all
 
 
 def present(world: World, viewer: Inhabitant, other: Inhabitant) -> bool:
@@ -136,4 +137,11 @@ def observe(world: World, actor_id: str) -> Observation:
         world.rules.inventory_limit - items.total(actor.inventory) if items.enabled(world) else 0,
         container_views(world, actor_id),
         tuple(routes.first_steps(world, actor_id).items()) if items.enabled(world) else (),
+        tuple(
+            (a.id, a.name)
+            for a in sorted(world.inhabitants.values(), key=lambda a: a.id)
+            if a is not actor and present(world, actor, a)
+        )
+        if items.enabled(world)
+        else (),
     )
