@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 
-from jerba.domain import World, can_enter
+from jerba.cognition import retrieve
+from jerba.domain import Goal, Memory, World, can_enter
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,9 @@ class Observation:
     private_note: str
     destinations: tuple[str, ...]
     present: tuple[str, ...]
+    cognition: bool = False
+    goal: Goal | None = None
+    memories: tuple[Memory, ...] = ()
 
 
 def observe(world: World, actor_id: str) -> Observation:
@@ -37,4 +41,7 @@ def observe(world: World, actor_id: str) -> Observation:
         actor.private_note,
         tuple(sorted(r for r in room.neighbors if can_enter(world, actor_id, r))),
         tuple(sorted(a.name for a in world.inhabitants.values() if a.room == actor.room)),
+        world.cognition_version is not None,
+        actor.goal,
+        retrieve(world, actor_id) if world.cognition_version else (),
     )

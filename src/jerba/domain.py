@@ -3,6 +3,27 @@
 from dataclasses import dataclass, field
 
 RULES_VERSION = "m1a-1"
+COGNITION_VERSION = "m1b1-1"
+
+
+@dataclass(frozen=True)
+class Memory:
+    event_id: str
+    tick: int
+    actor: str
+    kind: str
+    action: str
+    room: str
+
+
+@dataclass(frozen=True)
+class Goal:
+    kind: str
+    target: str
+    action_id: str
+    created_tick: int
+    deadline_tick: int
+    status: str = "active"
 
 
 @dataclass
@@ -46,6 +67,8 @@ class Inhabitant:
     private_note: str
     activity: Activity | None = None
     decisions: int = 0
+    memories: list[Memory] = field(default_factory=list)
+    goal: Goal | None = None
 
 
 @dataclass
@@ -57,6 +80,7 @@ class World:
     decisions: int = 0
     cursor: int = 0
     rules_version: str = RULES_VERSION
+    cognition_version: str | None = None
 
 
 @dataclass(frozen=True)
