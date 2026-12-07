@@ -35,6 +35,19 @@ $env:PYTHONPATH = "$PWD\src"
 Zet de pc op "nooit slapen", sluit zware programma's en gebruik bij een laptop de lader. Het lage
 vrije RAM in eerdere runs kwam door Ollama zelf (zie "Repetitie" hieronder) en is opgelost.
 
+### Eenmalig: prompt-cache van Ollama begrenzen
+
+Ollama's `llama-server` bewaart eerdere prompts standaard tot 8192 MiB in het RAM. Bij de eerste
+soakpoging groeide het daardoor in 3 minuten tot ongeveer 8 GB en bleef er 1 GB vrij. Begrens dit
+eenmalig en herstart daarna Ollama (systeembalk: Quit, dan opnieuw starten):
+
+```powershell
+[Environment]::SetEnvironmentVariable("LLAMA_ARG_CACHE_RAM", "1024", "User")
+```
+
+Gemeten na 59 aanroepen: `llama-server` 1806 MB in plaats van ruim 4 GB en groeiend, vrij RAM
+7292 MB, latentie p50 586 ms (was 579 ms), 0 fouten.
+
 ## Stap 0 — eerst met de mock (zonder GPU, een minuut)
 
 ```powershell

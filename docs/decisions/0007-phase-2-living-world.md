@@ -240,3 +240,8 @@ het voorstel, geen van alle buiten de scope van M2a:
   Ollama's aparte `llama-server`-proces, dat de sampler miste, hield met mmap ongeveer 5 GB van het
   model in RAM vast. De adapter zet nu `use_mmap: false` (925 MB in plaats van 5235 MB) en de sampler
   telt `llama-server` mee. De uitleg in ADR 0006 is daar gecorrigeerd.
+- **Prompt-cache (eerste soakpoging).** Ook zonder mmap groeide `llama-server` in 3 minuten tot
+  ongeveer 8 GB: de prompt-cache van llama.cpp (`--cache-ram`, standaard 8192 MiB). Op aanwijzing
+  van de agent zette de technische lead `LLAMA_ARG_CACHE_RAM=1024` als gebruikersvariabele en
+  herstartte Ollama: daarna 1806 MB, latentie gelijk. De eerste soakpoging (`data/m2a/soak.sqlite3`)
+  telt niet mee; de soak start opnieuw met een nieuwe database.
