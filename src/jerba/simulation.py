@@ -5,13 +5,20 @@ from typing import Literal
 
 from pydantic import ValidationError, model_validator
 
+from jerba.cognition import goal_allowed, remember, start_goal, update_goal
 from jerba.configuration import Boundary, Identifier
 from jerba.domain import Activity, Event, World, can_enter
+
+
+class GoalProposal(Boundary):
+    kind: Literal["visit", "eat", "rest"]
+    target: Identifier
 
 
 class Action(Boundary):
     kind: Literal["wait", "move", "eat", "sleep"]
     target: Identifier | None = None
+    goal: GoalProposal | None = None
 
     @model_validator(mode="after")
     def target_shape(self) -> "Action":
@@ -54,10 +61,15 @@ def prepare(world: World) -> tuple[str, list[Event]]:
                 actor.hunger = max(0, actor.hunger - world.rules.meal_relief)
             elif activity.kind == "sleep":
                 actor.energy = min(100, actor.energy + world.rules.sleep_recovery)
-            events.append(
-                Event(due, actor_id, activity.action_id, "completed", activity.kind, actor.room)
+            completed = Event(
+                due, actor_id, activity.action_id, "completed", activity.kind, actor.room
             )
+            events.append(completed)
+            remember(world, completed)
+            events.extend(update_goal(world, actor_id, completed))
             actor.activity = None
+    for actor_id in actors:
+        events.extend(update_goal(world, actor_id))
     for offset in range(len(actors)):
         index = (world.cursor + offset) % len(actors)
         if world.inhabitants[actors[index]].activity is None:
@@ -68,6 +80,8 @@ def prepare(world: World) -> tuple[str, list[Event]]:
 def legal(world: World, actor_id: str, action: Action) -> bool:
     actor = world.inhabitants.get(actor_id)
     if actor is None or actor.activity is not None:
+        return False
+    if action.goal and not goal_allowed(world, actor_id, action.goal.kind, action.goal.target):
         return False
     if action.kind == "move":
         return action.target in world.rooms[actor.room].neighbors and can_enter(
@@ -96,9 +110,13 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         except ValidationError:
             pass
     events = []
+    if accepted and action.goal:
+        events.extend(start_goal(world, actor_id, action_id, action.goal.kind, action.goal.target))
     if not accepted:
         # Never echo validation details, guessed identifiers, or provider text to an actor.
-        events.append(Event(world.tick, actor_id, action_id, "rejected", "wait", actor.room))
+        rejected = Event(world.tick, actor_id, action_id, "rejected", "wait", actor.room)
+        events.append(rejected)
+        remember(world, rejected)
     if action.kind == "eat":
         world.rooms[actor.room].food -= 1
     duration = getattr(world.rules, f"{action.kind}_ticks")
@@ -106,7 +124,9 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
     actor.decisions += 1
     world.decisions += 1
     world.cursor = (sorted(world.inhabitants).index(actor_id) + 1) % len(world.inhabitants)
-    events.append(Event(world.tick, actor_id, action_id, "started", action.kind, actor.room))
+    started = Event(world.tick, actor_id, action_id, "started", action.kind, actor.room)
+    events.append(started)
+    remember(world, started)
     return Outcome(
         actor_id,
         action_id,

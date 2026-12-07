@@ -2,6 +2,8 @@
 
 Current checkpoint: [approved architecture and M1a](docs/PHASE_0_DECISION.md).
 
+Next approved increment: [M1b.1 memory and goals](docs/M1B1.md), using mocks only.
+
 M1a demo and rules: [persistent mock terminal simulation](docs/M1A.md).
 
 A local-first autonomous social simulation. M1a implements fictional inhabitants using a

@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from jerba.domain import Inhabitant, Room, Rules, World, can_enter
+from jerba.domain import COGNITION_VERSION, RULES_VERSION, Inhabitant, Room, Rules, World, can_enter
 
 Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]
 Quantity = Annotated[int, Field(ge=0, le=1_000_000)]
@@ -48,6 +48,7 @@ class RulesConfig(Boundary):
 
 class WorldConfig(Boundary):
     fictional: bool
+    cognition: bool = False
     rooms: list[RoomConfig] = Field(min_length=1, max_length=100)
     inhabitants: list[InhabitantConfig] = Field(min_length=1, max_length=100)
     rules: RulesConfig = Field(default_factory=RulesConfig)
@@ -75,4 +76,6 @@ class WorldConfig(Boundary):
             rooms={r.id: Room(**r.model_dump()) for r in self.rooms},
             inhabitants={a.id: Inhabitant(**a.model_dump()) for a in self.inhabitants},
             rules=Rules(**self.rules.model_dump()),
+            cognition_version=COGNITION_VERSION if self.cognition else None,
+            rules_version=COGNITION_VERSION if self.cognition else RULES_VERSION,
         )

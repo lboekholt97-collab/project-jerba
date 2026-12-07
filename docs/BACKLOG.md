@@ -1,12 +1,21 @@
 # Prioritized backlog
 
+Current increment: **M1b.1**, authorized on 2026-12-07 after the M1a PR was merged and pulled.
+See [ADR 0002](decisions/0002-m1b1-memory-goals.md) and [M1b.1 guide](M1B1.md).
+Adds witnessed private memories, bounded retrieval and short persistent mock-proposed goals
+(M1-3 and the goal portion of M1-4). M1b.2 conversations and M1c inference remain unapproved.
+Implementation on feat/m1b1 is verified: 93 tests, Ruff lint/format and diff checks pass.
+The product-owner M1b.1 demo remains to be run; no real inference was performed.
+
+Previous M1a checkpoint:
+
 Current decision checkpoint: PHASE_0_DECISION.md and ADR 0001. The technical lead approved
 the architecture and M1a on 2026-12-07, accepting the recorded evidence limits. M1a is implemented
 on feat/m1a: deterministic mock, configurable inhabitants, private observations, atomic SQLite
 checkpoints/events and terminal stop/resume. See M1A.md for rules, verification and demo commands.
 The product owner confirmed the M1a demo works on 2026-12-07 and requested a push and PR to main.
-M1b cognition,
-M1c model integration/soak and later phases require separate approval.
+M1b.1 is now approved as described above. Remaining cognition, M1c model integration/soak
+and later phases require separate approval.
 
 M1a covers M1-1, M1-2, the observation portion of M1-3, activity scheduling from M1-4,
 and mock terminal control from M1-5. Memories, goals, conversations and real inference remain open.
@@ -45,7 +54,7 @@ See RUN_BENCHMARK.md.
 
 ## First small implementation milestone: M1, two persistent inhabitants
 
-Full M1 contract below remains a roadmap, not authorization beyond M1a. Use two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
+Full M1 contract below remains a roadmap, not authorization beyond M1b.1. Use two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
 
 Acceptance:
 
@@ -58,4 +67,4 @@ Acceptance:
 7. Normal checks pass without a GPU, network, or Ollama. Real-model evaluations are explicitly selected.
 
 M1a implements the mock-provider tick/action/SQLite restart slice and isolated observations.
-M1b cognition and M1c real inference follow only after separate authorization.
+M1b.1 adds memory and goals. M1b.2 conversations and M1c real inference require separate authorization.

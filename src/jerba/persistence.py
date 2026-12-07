@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from jerba.configuration import WorldConfig
-from jerba.domain import RULES_VERSION, World
+from jerba.domain import COGNITION_VERSION, RULES_VERSION, World
 from jerba.mock_provider import Provider
 from jerba.observations import observe
 from jerba.simulation import Outcome, apply, prepare
@@ -54,7 +54,9 @@ class Store:
                 initial = self.connection.execute(
                     "SELECT value FROM metadata WHERE key='initial_config'"
                 ).fetchone()[0]
-                if initial != canonical(config.model_dump()):
+                if canonical(WorldConfig.model_validate_json(initial).model_dump()) != canonical(
+                    config.model_dump()
+                ):
                     raise ValueError("Configuration differs; use a new database for a new world")
             self.state()  # Reject incompatible rules before writing anything.
             self.connection.commit()
@@ -75,8 +77,11 @@ class Store:
     def state(self) -> World:
         row = self.connection.execute("SELECT state FROM checkpoint WHERE id=1").fetchone()
         world = WORLD_ADAPTER.validate_json(row[0])
-        if world.rules_version != RULES_VERSION:
+        expected_rules = COGNITION_VERSION if world.cognition_version else RULES_VERSION
+        if world.rules_version != expected_rules:
             raise ValueError("Unsupported simulation rules version")
+        if world.cognition_version not in (None, COGNITION_VERSION):
+            raise ValueError("Unsupported cognition version")
         return world
 
     def events(self) -> list[dict]:
