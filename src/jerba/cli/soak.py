@@ -112,6 +112,7 @@ def build_report(store: Store, samples: Path | None = None) -> dict:
     skipped = reasons.pop("breaker_open", 0)  # skipped calls are not model failures
     by_rules = sum(c.get("source") == "rules" for c in calls.values())
     attempts = len(rows) - skipped - by_rules
+    creative_calls = sum(c.get("creative_calls", 0) for c in calls.values())
     report = {
         "decisions": len(rows),
         "ticks": world.tick,
@@ -119,6 +120,8 @@ def build_report(store: Store, samples: Path | None = None) -> dict:
         "engine_rejected": engine_rejected,
         "provider_failures": dict(reasons),
         "model_calls": attempts,
+        "creative_calls": creative_calls,
+        "model_requests_total": attempts + creative_calls,
         "rules_decisions": by_rules,
         "provider_failure_share": round(sum(reasons.values()) / max(1, attempts), 3),
         "breaker_skipped_share": round(skipped / max(1, len(rows)), 3),
@@ -170,6 +173,7 @@ def behaviour(store: Store, calls: dict[str, dict]) -> dict:
     food = [food_units(world)]
     pairs: Counter[str] = Counter()
     accepted_conversations = 0
+    accepted_meals = 0
     for action_id, actor, proposal in store.recorded_decisions():
         prepare(world)
         observation = observe(world, actor)
@@ -186,6 +190,8 @@ def behaviour(store: Store, calls: dict[str, dict]) -> dict:
         for event in events:
             if event.kind == "conversation_accepted":
                 accepted_conversations += 1
+            if event.kind == "meal_accepted":
+                accepted_meals += 1
             if event.kind == "claim" and event.claim is not None:
                 pairs["/".join(sorted({event.actor, *event.claim.recipients}))] += 1
         food.append(food_units(world))
@@ -202,6 +208,8 @@ def behaviour(store: Store, calls: dict[str, dict]) -> dict:
         },
         "conversations_accepted": accepted_conversations,
         "claims_per_pair": dict(sorted(pairs.items())),
+        "shared_meals": accepted_meals,
+        "completed_works": dict(Counter(w.content["medium"] for w in world.works.values())),
     }
 
 
@@ -245,6 +253,11 @@ def render(report: dict) -> str:
             f"| soorten {r['kinds']}"
         )
     lat, tok = report["latency_ms"], report["prompt_tokens"]
+    if report.get("creative_calls"):
+        lines.append(
+            f"Extra ontwerpaanroepen: {report['creative_calls']} | "
+            f"HTTP-modelaanroepen totaal: {report['model_requests_total']}"
+        )
     lines.append(f"Latentie ms: p50 {lat['p50']} | p95 {lat['p95']} | max {lat['max']}")
     lines.append(
         f"Prompttokens: eerste kwart {tok['mean_first_quarter']} -> laatste kwart "
@@ -267,6 +280,8 @@ def render(report: dict) -> str:
             f"Gesprekken geaccepteerd: {b['conversations_accepted']} | "
             f"uitspraken per paar: {b['claims_per_pair'] or 'geen'}"
         )
+        if b.get("completed_works") or b.get("shared_meals"):
+            lines.append(f"Samen gegeten: {b['shared_meals']} | werken: {b['completed_works']}")
         if not b["replay_matches"]:
             lines.append("LET OP: replay komt niet overeen met de opgeslagen toestand.")
     if "resources" in report:

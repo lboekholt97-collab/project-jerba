@@ -1,5 +1,6 @@
 """Pure deterministic mock: no GPU, SDK, network, host tools, or mutable context."""
 
+from jerba.adapters.providers.examples import example_content
 from jerba.engine.actions import Action, GoalProposal
 from jerba.engine.observations import Observation
 
@@ -7,6 +8,30 @@ from jerba.engine.observations import Observation
 class MockProvider:
     def decide(self, observation: Observation) -> str:
         o = observation
+        if o.living_enabled:
+            from jerba.engine.needs import urgent_action
+
+            urgent = urgent_action(o)
+            if urgent:
+                return urgent
+            if o.meal:
+                if o.meal[2] == o.actor:
+                    kind = (
+                        "meal_accept"
+                        if o.hunger >= o.eat_min_hunger and any(v.edible for v in o.inventory)
+                        else "meal_decline"
+                    )
+                    return Action(kind=kind, meal_id=o.meal[0]).model_dump_json()
+                return Action(kind="wait").model_dump_json()
+            if o.meal_invitees and o.decision % 3 == 0:
+                return Action(kind="meal_invite", target=o.meal_invitees[0]).model_dump_json()
+            if o.leisure <= 55 and o.creative_options:
+                hobby = o.creative_options[o.decision % len(o.creative_options)]
+                return Action(
+                    kind="create", hobby=hobby, content=example_content(hobby)
+                ).model_dump_json()
+            if o.leisure <= min(35, o.leisure_start_max) and "read" in o.hobbies:
+                return Action(kind="leisure", hobby="read").model_dump_json()
         if o.conversations_enabled:
             social = self._social(o)
             if social is not None:

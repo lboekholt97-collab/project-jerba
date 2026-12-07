@@ -13,6 +13,7 @@ from jerba.domain.world import (
     COGNITION_VERSION,
     CONVERSATION_VERSION,
     M2A_VERSION,
+    M2B_VERSION,
     RULES_VERSION,
     World,
 )
@@ -91,6 +92,7 @@ class Store:
         supported = {world.cognition_version or RULES_VERSION}
         if world.cognition_version == CONVERSATION_VERSION:
             supported.add(M2A_VERSION)
+            supported.add(M2B_VERSION)
         if world.rules_version not in supported:
             raise ValueError("Unsupported simulation rules version")
         if world.conversations and world.cognition_version != CONVERSATION_VERSION:

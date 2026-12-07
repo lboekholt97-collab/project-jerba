@@ -2,8 +2,9 @@
 
 Current checkpoint: [approved architecture and M1a](docs/PHASE_0_DECISION.md).
 
-Current increment: [M2a items, ownership and households](docs/M2A.md), the first slice of
-Phase 2 ([ADR 0007](docs/decisions/0007-phase-2-living-world.md)). M1 (M1a, M1b.1, M1b.2 and
+Current increment: [M2b language, leisure, meals and creative works](docs/M2B.md), approved in
+[ADR 0008](docs/decisions/0008-m2b-time-leisure-social.md), building on
+[M2a items, ownership and households](docs/M2A.md). M1 (M1a, M1b.1, M1b.2 and
 [M1c local inference](docs/M1C.md)) is merged and closed with recorded deviations
 ([ADR 0006](docs/decisions/0006-m1-closed-with-deviations.md)).
 
@@ -13,8 +14,25 @@ A local-first autonomous social simulation. M1a implements fictional inhabitants
 deterministic mock, private observations, finite resources and atomic SQLite persistence.
 Bounded private memories, short goals and conversations use the deterministic mock.
 M1c adds an optional local Ollama provider. M2a adds items, containers, ownership, households,
-food supply and travel times in a fictional town (`config/m2a.json`); later slices and phases
-remain outside this implementation.
+food supply and travel times in a fictional town (`config/m2a.json`). M2b adds Dutch dialogue,
+bounded conversation history, gifts, shared meals, simulation time of day, leisure, and drawings,
+beats and paper crafts (`config/m2b.json`). Export finished works as SVG/WAV or a local gallery.
+M2c tiles and later phases remain outside this implementation.
+
+Try the atelier (mock, no GPU; use a new database):
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$env:UV_CACHE_DIR = "$PWD\.uv-cache"
+uv run python -m jerba.cli --db data/m2b/demo.sqlite3 --config config/m2b_demo.json run --steps 24 --delay 0
+uv run python -m jerba.cli --db data/m2b/demo.sqlite3 works
+uv run python -m jerba.cli --db data/m2b/demo.sqlite3 export all --out data/m2b/demo
+Start-Process data/m2b/demo/index.html
+```
+
+For real model output, use a different new database and add `--provider ollama` to `run`.
+The demo places fictional inhabitants at home with materials and creative hobbies; it is a
+focused demonstration, not evidence that they create equally often in a free-running town.
 
 - [Original project plan](PROJECT_PLAN.md)
 - [Phase 0 assessment and proposed architecture](docs/PHASE_0.md)

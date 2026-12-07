@@ -23,6 +23,9 @@ class CallDetails:
     prompt_tokens: int | None = None
     output_tokens: int | None = None
     raw: str | None = None  # rejected model text, bounded; never shown to inhabitants
+    creative_calls: int = 0
+    creative_prompt_tokens: int | None = None
+    creative_output_tokens: int | None = None
 
 
 def is_open(state: BreakerState, tick: int) -> bool:

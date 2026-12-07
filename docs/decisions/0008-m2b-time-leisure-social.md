@@ -23,7 +23,7 @@ gate is niet gehaald. Deze waarnemingen motiveren het voorstel; ze bewijzen geen
 
 ## Opdeling en kleine stappen
 
-Elke stap is apart reviewbaar; de lead kan uitsluitend stap 1 goedkeuren.
+Alle zes stappen zijn samen goedgekeurd. De tabel bewaart de oorspronkelijke opdeling.
 
 | Stap | Inhoud | Resultaat |
 |---|---|---|
@@ -124,9 +124,43 @@ M2c-tegels, graphics/website, echte personen of hun eigenschappen, Phase 4-relat
 economie, vrije constructie, externe generatieve diensten, nieuwe dependencies en groepschat.
 De concept-images in `config/*.jpg` zijn geen bron voor deze fictieve configuraties.
 
-## Open vragen voor de technische lead
+## Oorspronkelijke open vragen (beantwoord met de opdracht voor alle stappen)
 
 1. M2a afsluiten met de vastgelegde afwijking van de twee-uurs gate?
 2. Alleen stap 1 (Nederlands) nu goedkeuren, inclusief de voorgestelde taalmeting?
 3. Is de resterende volgorde passend, met tekenen als eerste creatieve proef?
 4. Welke korte meetduur en gedragscriteria wil de lead voor de latere stappen accepteren?
+
+## Implementatie en gemeten afwijkingen (2026-12-07)
+
+- Nieuwe wereldversie `m2b` / `m2b-1`, zonder automatische migratie. M1- en bestaande
+  M2a-prompts behouden hun eerdere vorm; taal is configureerbaar voor M2a/M2b en wordt opgeslagen.
+- Fictieve regels: dag 240 ticks vanaf 08:00, vrije tijd daalt 1/tick en herstelt 40 na een
+  activiteit. Lezen duurt 6 ticks, maken 8, samen eten 3. Starten van lezen/maken kan bij
+  vrije tijd <=70. Een modelproef bleef anders ontspannen bij 100/100. Lezen is `leisure`;
+  tekenen, beats en knutselen zijn altijd `create`, zodat de activiteit een werk oplevert.
+- Werken staan als unieke eigendommen in de kamer waar ze gemaakt zijn (thuis), maximaal 12
+  per maker, configureerbaar. Ze zijn in deze snede niet verplaatsbaar/verhandelbaar. `give`
+  draagt gestapelde inventarisvoorwerpen over; capaciteit van anderen blijft verborgen en een
+  volle ontvanger geeft een generieke afwijzing. Het schema belooft dus geen succes bij geven.
+- Samen eten: uitnodiging verloopt na 4 ticks. Acceptatie controleert beide deelnemers en
+  reserveert hun eigen eten atomair; beiden voltooien op dezelfde tick. Een korte wachtactie
+  van de uitnodiger kan worden onderbroken, met een event. Geen dubbele portie na herstart.
+- Gesprekshistorie: per partner twee afgeronde gesprekken met vier eigen/ontvangen claims;
+  observatie maximaal 16 eerdere claims bij aanwezige gesprekspartners. Oudste claims worden
+  uit de prompt gelaten bij budgetdruk, niet uit de opgeslagen geschiedenis.
+- **Pixelrepresentatie aangepast na meting:** het model leverde bij het directe raster drie
+  lege beelden (eerste ook met te lange beschrijving). Nu stelt het 1-24 gekleurde rechthoeken
+  voor, begrensd binnen 16x16; eigen code maakt het raster. De engine valideert het uiteindelijke
+  raster opnieuw. De opgenomen beslissing bevat het raster, dus replay vraagt niets aan het
+  model. Geen gegenereerde SVG-code. Beats blijven patronen; stille beats/lege rasters weigeren.
+- Eén extra ontwerpaanroep per `create`, geen retries. Eigen budget: maximaal 2000 geschatte
+  prompttokens en 1024 outputtokens (lager bij kleinere context), binnen de ingestelde context.
+  Het bestaande lokale HTTP-time-outbeleid geldt per aanroep. Het rapport toont ontwerpaanroepen
+  apart: `model_calls` blijft beslisaanroepen, `model_requests_total` telt ontwerpen mee.
+- Knutselen verbruikt in de fictieve configuratie 2 papier + 1 lijm, meteen bij de geaccepteerde
+  start; een invalide ontwerp verbruikt niets. Materialen worden via de winkel aangevuld.
+- **Metingen en voorbeelden:** zie M2B.md. Atelierproef geslaagd, 24/24 Nederlandse uitspraken,
+  gezamenlijke maaltijd met echte porties. Het voorgestelde p95-taaldoel is **niet gehaald**:
+  1732 ms tegenover maximaal 1177,2 ms. Gesprekken blijven herhalen en kunnen zaken verzinnen.
+  Dit is geen volledige acceptatie van alle oorspronkelijke meetdoelen en geen lange soak.

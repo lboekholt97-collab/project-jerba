@@ -35,6 +35,8 @@ def invite_allowed(world: World, actor: str, target: str) -> bool:
     if world.cognition_version != CONVERSATION_VERSION or target not in world.inhabitants:
         return False
     room = world.inhabitants[actor].room
+    if any(p in (m.inviter, m.target) for m in world.meals.values() for p in (actor, target)):
+        return False
     return actor != target and all(
         available(world, a, room)
         and current(world, a) is None
@@ -92,6 +94,9 @@ def event(
 
 
 def close(world: World, c: Conversation, actor: str, action_id: str, reason: str) -> Event:
+    from jerba.domain.living import archive_conversation
+
+    archive_conversation(world, c)
     result = event(world, c, actor, action_id, f"conversation_{reason}")
     for participant in c.participants:
         world.inhabitants[participant].conversation_cooldown = world.tick + COOLDOWN_TICKS

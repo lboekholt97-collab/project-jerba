@@ -14,7 +14,7 @@ from jerba.adapters.providers.mock import MockProvider
 from jerba.adapters.sampling import Sampler
 from jerba.adapters.sqlite.store import Store
 from jerba.cli.soak import build_report, render, run_loop
-from jerba.domain import items
+from jerba.domain import items, living
 from jerba.domain.world import CONVERSATION_VERSION
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.needs import urgent_action
@@ -29,7 +29,14 @@ def status(store: Store) -> str:
         milestone = "M1b.2"
     if items.enabled(world):
         milestone = "M2a"
+    if living.enabled(world):
+        milestone = "M2b"
     lines = [f"{milestone} ADMIN | tick {world.tick} | beslissingen {world.decisions}"]
+    if living.enabled(world):
+        day, minute, period = living.clock(world)
+        lines.append(
+            f"Dag {day} | {minute // 60:02}:{minute % 60:02} | {period} | taal {world.language}"
+        )
     for actor in sorted(world.inhabitants.values(), key=lambda a: a.id):
         activity = actor.activity
         doing = f"{activity.kind} tot tick {activity.end_tick}" if activity else "vrij"
@@ -42,6 +49,8 @@ def status(store: Store) -> str:
             lines.append(f"  Doel: {description} | herinneringen: {len(actor.memories)}")
         if items.enabled(world):
             lines.append(f"  Draagt: {_items(actor.inventory)}")
+        if living.enabled(world):
+            lines.append(f"  Vrije tijd: {actor.leisure}/100 | hobby's: {', '.join(actor.hobbies)}")
     for c in world.conversations.values():
         lines.append(
             f"Gesprek {c.id}: {' / '.join(c.participants)} | {c.status} | "
@@ -137,6 +146,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("resume", help="Haal de pauzevlag weg")
     sub.add_parser("provider-status", help="Pauze, breaker, laatste model en recente aanroepen")
     sub.add_parser("report", help="Rapport uit opgeslagen telemetrie (fallbacks, latentie, tokens)")
+    sub.add_parser("works", help="Toon voltooide creatieve werken (beheerder)")
+    export = sub.add_parser("export", help="Exporteer een werk of alle werken als lokale galerie")
+    export.add_argument("work", help="Werk-ID of all")
+    export.add_argument("--out", type=Path, default=Path("data/works"))
     unload = sub.add_parser("unload", help="Laat Ollama het model uit RAM/VRAM halen")
     unload.add_argument("--model", default="qwen3:8b")
     soak = sub.add_parser("soak", help="Getimede run met Ollama, resource-samples en rapport")
@@ -154,7 +167,16 @@ def main(argv: list[str] | None = None) -> int:
         or not 5 <= args.sample_seconds <= 600
     ):
         parser.error("Gebruik 1..720 minuten, 0..60 seconden pauze en 5..600 seconden sampling")
-    needs_db = ("status", "observe", "pause", "resume", "provider-status", "report")
+    needs_db = (
+        "status",
+        "observe",
+        "pause",
+        "resume",
+        "provider-status",
+        "report",
+        "works",
+        "export",
+    )
     if args.command in needs_db and not args.db.is_file():
         parser.error("Geen opgeslagen simulatie; start eerst run")
     if args.command == "unload":
@@ -165,6 +187,31 @@ def main(argv: list[str] | None = None) -> int:
             config_path = args.config or Path(__file__).resolve().parents[3] / "config/m1a.json"
             config = WorldConfig.model_validate_json(config_path.read_text(encoding="utf-8"))
         with Store(args.db, config) as store:
+            if args.command in {"works", "export"}:
+                from jerba.adapters.works import export_gallery, export_work
+
+                works = store.state().works
+                if args.command == "works":
+                    for w in works.values():
+                        print(
+                            f"{w.id} | {w.maker} | {w.content['title']} | "
+                            f"{w.content['medium']} | {w.room} | tick {w.tick}"
+                        )
+                    if not works:
+                        print("Nog geen voltooide werken.")
+                elif args.work == "all":
+                    print(
+                        export_gallery(
+                            list(works.values()),
+                            args.out,
+                            source="Opgeslagen werken; zie rungegevens voor mock/model-herkomst.",
+                        )
+                    )
+                elif args.work in works:
+                    print(export_work(works[args.work], args.out))
+                else:
+                    parser.error("Werk niet gevonden")
+                return 0
             if args.command == "observe":
                 world = store.state()
                 if args.actor not in world.inhabitants:

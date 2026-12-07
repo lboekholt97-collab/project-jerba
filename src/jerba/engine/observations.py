@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from jerba.domain import items, routes
+from jerba.domain import items, living, routes
 from jerba.domain.cognition import retrieve
 from jerba.domain.conversations import current, invite_allowed
 from jerba.domain.world import (
@@ -74,6 +74,18 @@ class Observation:
     containers: tuple[ContainerView, ...] = ()
     routes: tuple[tuple[str, str], ...] = ()  # M2a: (known room, neighbor to move to first)
     people: tuple[tuple[str, str], ...] = ()  # M2a: (ID, name) of others here, one form for all
+    language: str = "en"
+    living_enabled: bool = False
+    time_of_day: tuple[int, int, str] = (1, 0, "night")
+    leisure: int = 70
+    leisure_start_max: int = 70
+    hobbies: tuple[str, ...] = ()
+    creative_options: tuple[str, ...] = ()
+    craft_materials: tuple[tuple[str, int], ...] = ()
+    previous_claims: tuple[Claim, ...] = ()
+    meal: tuple[str, str, str, int] | None = None  # ID, inviter, target, deadline
+    meal_invitees: tuple[str, ...] = ()
+    visible_works: tuple[tuple[str, str, str, str], ...] = ()  # ID, medium, title, description
 
 
 def present(world: World, viewer: Inhabitant, other: Inhabitant) -> bool:
@@ -107,6 +119,21 @@ def observe(world: World, actor_id: str) -> Observation:
     actor = world.inhabitants[actor_id]
     room = world.rooms[actor.room]
     c = current(world, actor_id)
+    m = living.meal_for(world, actor_id)
+    partners = (
+        c.participants
+        if c
+        else tuple(
+            a.id for a in world.inhabitants.values() if present(world, actor, a) and a is not actor
+        )
+    )
+    previous = tuple(
+        claim
+        for pid in sorted(partners)
+        if pid != actor_id
+        for group in actor.history.get(pid, [])
+        for claim in group
+    )[-16:]
     return Observation(
         actor.id,
         actor.name,
@@ -143,5 +170,27 @@ def observe(world: World, actor_id: str) -> Observation:
             if a is not actor and present(world, actor, a)
         )
         if items.enabled(world)
+        else (),
+        language=world.language,
+        living_enabled=living.enabled(world),
+        time_of_day=living.clock(world) if living.enabled(world) else (1, 0, "night"),
+        leisure=actor.leisure,
+        leisure_start_max=world.rules.leisure_start_max,
+        hobbies=tuple(actor.hobbies),
+        creative_options=living.creative_options(world, actor_id) if living.enabled(world) else (),
+        craft_materials=tuple(sorted(world.craft_materials.items())),
+        previous_claims=previous,
+        meal=(m.id, m.inviter, m.target, m.deadline) if m else None,
+        meal_invitees=tuple(
+            sorted(p for p in world.inhabitants if living.meal_can_invite(world, actor_id, p))
+        )
+        if living.enabled(world)
+        else (),
+        visible_works=tuple(
+            (w.id, w.content["medium"], w.content["title"], w.content["description"])
+            for w in sorted(world.works.values(), key=lambda w: (w.tick, w.id))
+            if w.room == actor.room and can_enter(world, actor_id, w.room)
+        )[-6:]
+        if living.enabled(world) and not (actor.activity and actor.activity.kind == "move")
         else (),
     )

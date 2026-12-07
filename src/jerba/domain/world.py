@@ -10,6 +10,7 @@ RULES_VERSION = "m1a-1"
 COGNITION_VERSION = "m1b1-1"
 CONVERSATION_VERSION = "m1b2-1"
 M2A_VERSION = "m2a-1"
+M2B_VERSION = "m2b-1"
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,16 @@ class Rules:
     inventory_limit: int = 5
     take_ticks: int = 1
     put_ticks: int = 1
+    give_ticks: int = 1
+    leisure_ticks: int = 6
+    create_ticks: int = 8
+    meal_ticks: int = 3
+    leisure_decay: int = 1
+    leisure_recovery: int = 40
+    leisure_start_max: int = 70
+    day_ticks: int = 240
+    start_hour: int = 8
+    works_per_actor: int = 12
 
 
 @dataclass
@@ -92,6 +103,7 @@ class Activity:
     kind: str
     end_tick: int
     target: str | None = None
+    work: "Work | None" = None
 
 
 @dataclass
@@ -109,6 +121,29 @@ class Inhabitant:
     goal: Goal | None = None
     conversation_cooldown: int = 0
     inventory: dict[str, int] = field(default_factory=dict)  # item kind -> quantity > 0
+    leisure: int = 70
+    hobbies: list[str] = field(default_factory=list)
+    history: dict[str, list[list[Claim]]] = field(default_factory=dict)
+
+
+@dataclass
+class Work:
+    id: str
+    maker: str
+    owner: str
+    room: str
+    tick: int
+    content: dict
+
+
+@dataclass
+class MealInvitation:
+    id: str
+    action_id: str
+    inviter: str
+    target: str
+    room: str
+    deadline: int
 
 
 @dataclass(frozen=True)
@@ -160,6 +195,10 @@ class World:
     item_kinds: dict[str, ItemKind] = field(default_factory=dict)
     containers: dict[str, Container] = field(default_factory=dict)
     households: dict[str, Household] = field(default_factory=dict)
+    language: str = "en"
+    works: dict[str, Work] = field(default_factory=dict)
+    meals: dict[str, MealInvitation] = field(default_factory=dict)
+    craft_materials: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

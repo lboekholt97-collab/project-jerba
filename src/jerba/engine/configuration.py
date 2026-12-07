@@ -8,6 +8,7 @@ from jerba.domain.world import (
     COGNITION_VERSION,
     CONVERSATION_VERSION,
     M2A_VERSION,
+    M2B_VERSION,
     RULES_VERSION,
     Container,
     Household,
@@ -50,6 +51,10 @@ class InhabitantConfig(Boundary):
     energy: Need = 80
     private_note: Annotated[str, Field(max_length=1000)] = "Fictieve testbewoner."
     inventory: dict[Identifier, Annotated[int, Field(ge=1, le=100)]] = Field(default_factory=dict)
+    leisure: Need = 70
+    hobbies: list[Literal["draw", "beat", "craft", "read"]] = Field(
+        default_factory=list, max_length=4
+    )
 
 
 class ItemKindConfig(Boundary):
@@ -95,11 +100,25 @@ class RulesConfig(Boundary):
     inventory_limit: Annotated[int, Field(ge=0, le=100)] = 5
     take_ticks: Duration = 1
     put_ticks: Duration = 1
+    give_ticks: Duration = 1
+    leisure_ticks: Duration = 6
+    create_ticks: Duration = 8
+    meal_ticks: Duration = 3
+    leisure_decay: Need = 1
+    leisure_recovery: Need = 40
+    leisure_start_max: Need = 70
+    day_ticks: Annotated[int, Field(ge=24, le=10000)] = 240
+    start_hour: Annotated[int, Field(ge=0, le=23)] = 8
+    works_per_actor: Annotated[int, Field(ge=1, le=100)] = 12
 
 
 class WorldConfig(Boundary):
     fictional: bool
-    version: Literal["m1", "m2a"] = "m1"
+    version: Literal["m1", "m2a", "m2b"] = "m1"
+    language: Literal["en", "nl"] = "en"
+    craft_materials: dict[Identifier, Annotated[int, Field(ge=1, le=5)]] = Field(
+        default_factory=dict
+    )
     cognition: bool = False
     conversations: bool = False
     rooms: list[RoomConfig] = Field(min_length=1, max_length=100)
@@ -111,6 +130,20 @@ class WorldConfig(Boundary):
 
     @model_validator(mode="after")
     def references(self) -> "WorldConfig":
+        if self.version == "m1" and self.language != "en":
+            raise ValueError("World language requires M2")
+        if self.version != "m2b" and (
+            self.craft_materials or any(a.hobbies for a in self.inhabitants)
+        ):
+            raise ValueError("Hobbies require M2b")
+        if self.version == "m2b":
+            kinds = {k.id: k for k in self.items}
+            if any(k not in kinds or kinds[k].edible for k in self.craft_materials):
+                raise ValueError("Craft materials must be known non-food items")
+            if any("craft" in a.hobbies for a in self.inhabitants) and not self.craft_materials:
+                raise ValueError("Crafting requires materials")
+            if sum(self.craft_materials.values()) > self.rules.inventory_limit:
+                raise ValueError("Craft materials must fit inventory")
         if self.conversations and not self.cognition:
             raise ValueError("Conversations require cognition")
         if not self.fictional:
@@ -181,6 +214,8 @@ class WorldConfig(Boundary):
         rules_version = version if self.cognition else RULES_VERSION
         if self.version == "m2a":
             rules_version = M2A_VERSION
+        elif self.version == "m2b":
+            rules_version = M2B_VERSION
         return World(
             rooms={r.id: Room(**r.model_dump()) for r in self.rooms},
             inhabitants={a.id: Inhabitant(**a.model_dump()) for a in self.inhabitants},
@@ -201,4 +236,6 @@ class WorldConfig(Boundary):
                 for c in self.containers
             },
             households={h.id: Household(h.id, h.name, tuple(h.members)) for h in self.households},
+            language=self.language,
+            craft_materials=dict(self.craft_materials),
         )

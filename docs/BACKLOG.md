@@ -1,5 +1,18 @@
 # Prioritized backlog
 
+Current delivery: **M2b implemented**, all six steps approved by the lead on 2026-12-07
+([ADR 0008](decisions/0008-m2b-time-leisure-social.md)). Dutch world language, gifts, deterministic
+day/time and leisure, bounded per-partner conversation history, invited shared meals, unique
+drawings/beats/paper crafts and safe SVG/WAV/gallery exports are built. Guide: [M2B.md](M2B.md).
+349 tests passed, including 1000 mock decisions/replay and interrupted start/completion/meal
+transactions. Real-model atelier: 12 decisions + 5 design calls, 0 failures, 3 finished works.
+Seeded dialogue: 24/24 Dutch, 0 failures, p95 1732 ms (proposed 1177.2 ms goal NOT met),
+16 distinct texts; repetition and invented claims remain. Seeded meal: model accepted,
+2 food units consumed, replay equal. No long-run or general behavioral-quality claim.
+The lead requested all open work integrated into main; M2c and later work remain unapproved.
+
+Historical M2a implementation checkpoint (superseded by this delivery):
+
 Current increment: **M2a**, approved on 2026-12-07; see
 [ADR 0007](decisions/0007-phase-2-living-world.md) and [M2a guide](M2A.md). Implementation on
 feat/m2a is complete: item kinds, containers with owners, inventories, households granting room
@@ -144,7 +157,8 @@ See RUN_BENCHMARK.md.
 | M1-5 | 1 | Ollama adapter, CLI and degradation | Timeouts, malformed JSON, refusals and unavailable provider handled; pause/resume and unload available. |
 | M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
 | M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Implemented; rehearsal and shortened restart soak analyzed (M2A.md). Two-hour criterion not met; lead declines longer run. Closure pending. |
-| Later | 2+ | M2b time of day, leisure, social activities; M2c tiles; five inhabitants, visual world, economy, creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
+| M2b | 2 | Dutch, gifts, time, leisure, shared meals, history, creative works | Implemented; see M2B.md for tests and measured limitations. |
+| Later | 2+ | M2c tiles; five inhabitants, visual world, economy, advanced creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants
 

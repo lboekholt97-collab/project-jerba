@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from jerba.domain import conversations, items
+from jerba.domain import conversations, items, living
 from jerba.domain.cognition import goal_allowed, remember, start_goal, update_goal
-from jerba.domain.world import Activity, Event, World, can_enter
+from jerba.domain.world import Activity, Event, MealInvitation, Work, World, can_enter
 from jerba.engine.actions import TRANSFERS, Action
 
 
@@ -29,6 +29,8 @@ def prepare(world: World) -> tuple[str, list[Event]]:
         elapsed = due - world.tick
         rules = world.rules
         for actor in world.inhabitants.values():
+            if living.enabled(world):
+                actor.leisure = max(0, actor.leisure - elapsed * rules.leisure_decay)
             actor.hunger = min(100, actor.hunger + elapsed * rules.hunger_per_tick)
             if actor.activity is None or actor.activity.kind != "sleep":
                 moving = actor.activity is not None and actor.activity.kind == "move"
@@ -44,7 +46,7 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             if activity.kind == "move":
                 assert activity.target is not None
                 actor.room = activity.target
-            elif activity.kind == "eat":
+            elif activity.kind in {"eat", "meal"}:
                 relief = (
                     world.item_kinds[activity.target].meal_relief
                     if activity.target is not None
@@ -53,6 +55,10 @@ def prepare(world: World) -> tuple[str, list[Event]]:
                 actor.hunger = max(0, actor.hunger - relief)
             elif activity.kind == "sleep":
                 actor.energy = min(100, actor.energy + world.rules.sleep_recovery)
+            if activity.kind in {"leisure", "create", "meal"}:
+                actor.leisure = min(100, actor.leisure + world.rules.leisure_recovery)
+            if activity.kind == "create" and activity.work is not None:
+                living.finish_work(world, activity.work)
             completed = Event(
                 due,
                 actor_id,
@@ -67,6 +73,8 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             events.extend(update_goal(world, actor_id, completed))
             actor.activity = None
     events.extend(conversations.refresh(world))
+    if living.enabled(world):
+        events.extend(living.refresh(world))
     for actor_id in actors:
         events.extend(update_goal(world, actor_id))
     for offset in range(len(actors)):
@@ -80,6 +88,27 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
     actor = world.inhabitants.get(actor_id)
     if actor is None or actor.activity is not None:
         return False
+    if action.kind in living.NEW_ACTIONS:
+        if not living.enabled(world):
+            return False
+        if action.kind == "give":
+            return living.can_give(world, actor_id, action.target, action.item, action.quantity)
+        if action.kind == "leisure":
+            return (
+                action.hobby == "read"
+                and action.hobby in actor.hobbies
+                and actor.leisure <= world.rules.leisure_start_max
+            )
+        if action.kind == "create":
+            return action.content is not None and action.hobby in living.creative_options(
+                world, actor_id
+            )
+        if action.kind == "meal_invite":
+            return living.meal_can_invite(world, actor_id, action.target)
+        if action.kind == "meal_accept":
+            return living.meal_can_accept(world, actor_id, action.meal_id)
+        m = world.meals.get(action.meal_id)
+        return m is not None and m.target == actor_id and world.tick < m.deadline
     if action.kind in conversations.SOCIAL_ACTIONS:
         return conversations.allowed(
             world, actor_id, action.kind, action.target, action.conversation_id, action.text
@@ -131,7 +160,7 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
                 world, actor_id, action_id, action.kind, action.target, action.text
             )
         )
-    elif accepted and action.kind in {"move", "eat", "sleep"} | TRANSFERS:
+    elif accepted and action.kind in {"move", "eat", "sleep"} | TRANSFERS | living.NEW_ACTIONS:
         conversation = conversations.current(world, actor_id)
         if conversation:
             events.append(conversations.close(world, conversation, actor_id, action_id, "ended"))
@@ -143,6 +172,7 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         events.append(rejected)
         remember(world, rejected)
     target = action.target
+    work = None
     if action.kind == "eat" and action.item is not None:
         items.remove(actor.inventory, action.item, 1)
         target = action.item  # completion looks up this kind's meal relief
@@ -156,14 +186,47 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         )
         items.remove(source, action.item, action.quantity)
         items.add(destination, action.item, action.quantity)
-    if action.kind in conversations.SOCIAL_ACTIONS:
+    elif action.kind == "give":
+        items.remove(actor.inventory, action.item, action.quantity)
+        items.add(world.inhabitants[action.target].inventory, action.item, action.quantity)
+    elif action.kind == "create":
+        if action.hobby == "craft":
+            for kind, amount in world.craft_materials.items():
+                items.remove(actor.inventory, kind, amount)
+        work = Work(
+            f"work:{action_id}",
+            actor_id,
+            actor_id,
+            actor.room,
+            world.tick,
+            action.content.model_dump(exclude_none=True),
+        )
+    elif action.kind == "meal_invite":
+        m = MealInvitation(
+            f"meal:{action_id}",
+            action_id,
+            actor_id,
+            action.target,
+            actor.room,
+            world.tick + conversations.INVITATION_TICKS,
+        )
+        world.meals[m.id] = m
+        events.append(living.meal_event(world, m, actor_id, action_id, "meal_invited"))
+    elif action.kind == "meal_decline":
+        m = world.meals[action.meal_id]
+        events.append(living.meal_event(world, m, actor_id, action_id, "meal_declined"))
+        living.finish_invitation(world, m)
+    elif action.kind == "meal_accept":
+        events.extend(living.start_meal(world, world.meals[action.meal_id], action_id))
+    if action.kind in conversations.SOCIAL_ACTIONS | {"meal_invite", "meal_decline", "meal_accept"}:
         duration = 1
     elif action.kind == "move":
         assert action.target is not None
         duration = world.rooms[actor.room].travel.get(action.target, world.rules.move_ticks)
     else:
         duration = getattr(world.rules, f"{action.kind}_ticks")
-    actor.activity = Activity(action_id, action.kind, world.tick + duration, target)
+    if action.kind != "meal_accept":
+        actor.activity = Activity(action_id, action.kind, world.tick + duration, target, work)
     actor.decisions += 1
     world.decisions += 1
     world.cursor = (sorted(world.inhabitants).index(actor_id) + 1) % len(world.inhabitants)

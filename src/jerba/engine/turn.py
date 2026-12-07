@@ -71,6 +71,9 @@ def consult(
             "prompt_tokens": getattr(details, "prompt_tokens", None),
             "output_tokens": getattr(details, "output_tokens", None),
             "raw": getattr(details, "raw", None) if reason else None,
+            "creative_calls": getattr(details, "creative_calls", 0),
+            "creative_prompt_tokens": getattr(details, "creative_prompt_tokens", None),
+            "creative_output_tokens": getattr(details, "creative_output_tokens", None),
         }
         if details is not None
         else {},
