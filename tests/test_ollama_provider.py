@@ -245,7 +245,7 @@ def test_schema_only_offers_possible_actions_without_targets_on_eat(config):
 
 
 def test_every_schema_branch_is_accepted_by_the_engine_shape(config):
-    from jerba.engine.simulation import Action
+    from jerba.engine.actions import Action
 
     observations = [observe(config.world(), "mira")]
     pending = opened(config, accept=False)

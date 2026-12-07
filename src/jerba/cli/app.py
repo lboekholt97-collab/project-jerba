@@ -10,13 +10,15 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from jerba.adapters.providers.mock import MockProvider, Provider
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.sampling import Sampler
 from jerba.adapters.sqlite.store import Store
-from jerba.cli.soak import Sampler, build_report, render, run_loop
+from jerba.cli.soak import build_report, render, run_loop
 from jerba.domain.world import CONVERSATION_VERSION
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.needs import urgent_action
 from jerba.engine.observations import observe
+from jerba.engine.ports import Provider
 
 
 def status(store: Store) -> str:

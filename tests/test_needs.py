@@ -6,10 +6,11 @@ import pytest
 
 from jerba.adapters.sqlite.store import Store
 from jerba.cli import soak
+from jerba.engine.actions import Action
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.needs import URGENT_ENERGY, URGENT_HUNGER, urgent_action
 from jerba.engine.observations import observe
-from jerba.engine.simulation import Action, apply, prepare
+from jerba.engine.simulation import apply, prepare
 
 
 def config_with(**mira):

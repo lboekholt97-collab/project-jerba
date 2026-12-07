@@ -15,10 +15,10 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import Field, field_validator, model_validator
 
+from jerba.engine.actions import Action
 from jerba.engine.configuration import Boundary
 from jerba.engine.observations import Observation
 from jerba.engine.provider_guard import CallDetails
-from jerba.engine.simulation import Action
 
 MAX_OUTPUT_CHARS = 4096
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}

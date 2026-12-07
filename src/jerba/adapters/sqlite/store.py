@@ -2,20 +2,20 @@
 
 import json
 import sqlite3
-import time
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from jerba.adapters.providers.mock import Provider
 from jerba.domain.world import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
 from jerba.engine.configuration import WorldConfig
-from jerba.engine.observations import Observation, observe
-from jerba.engine.provider_guard import BreakerState, is_open, record
+from jerba.engine.observations import Observation
+from jerba.engine.ports import Provider
+from jerba.engine.provider_guard import BreakerState
 from jerba.engine.simulation import Outcome, apply, prepare
+from jerba.engine.turn import Needs, Proposal, bounded, breaker_after, consult, telemetry
 
 FaultHook = Callable[[str], None]
 WORLD_ADAPTER = TypeAdapter(World)
@@ -23,19 +23,6 @@ WORLD_ADAPTER = TypeAdapter(World)
 
 def canonical(value: object) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-
-
-@dataclass(frozen=True)
-class Proposal:
-    """A provider answer obtained outside the write transaction, not yet authoritative."""
-
-    decisions: int
-    actor: str
-    raw: str
-    reason: str | None
-    latency_ms: int
-    details: dict
-    source: str = "provider"  # "rules" when code answered an urgent need without the model
 
 
 class Store:
@@ -134,48 +121,13 @@ class Store:
             raise ValueError("Invalid action ID")
         return self._transition(request=(action_id, actor, proposal), fault=fault)
 
-    def _consult(
-        self, provider: Provider, needs: Callable[[Observation], str | None] | None = None
-    ) -> Proposal:
-        """Ask the provider without holding the write lock: inference may take many seconds.
+    def _consult(self, provider: Provider, needs: Needs | None = None) -> Proposal:
+        """Ask without holding the write lock: inference may take many seconds.
 
-        The result only counts if the committed state is unchanged when the write transaction
-        starts. An open circuit breaker skips the call and yields the wait fallback.
+        The answer only counts if the committed state is unchanged when the write transaction
+        starts (checked in _transition).
         """
-        world = self.state()
-        actor, _ = prepare(world)  # in memory only; recomputed identically when committing
-        observation = observe(world, actor)
-        forced = needs(observation) if needs is not None else None
-        if forced is not None:
-            # Urgent needs are served by rules even while the breaker is open; the provider
-            # is neither called nor judged, so the breaker state is left alone.
-            return Proposal(world.decisions, actor, self._bounded(forced), None, 0, {}, "rules")
-        if is_open(self.breaker(), world.tick):
-            return Proposal(world.decisions, actor, "", "breaker_open", 0, {})
-        started = time.monotonic()
-        raw, reason = "", None
-        try:
-            raw = provider.decide(observation)
-        except Exception as error:
-            # No retries. Only a short reason code is kept, never exception text.
-            reason = getattr(error, "reason", None)
-            reason = reason if isinstance(reason, str) else "exception"
-        latency = round((time.monotonic() - started) * 1000)
-        details = getattr(provider, "last_call", None)
-        return Proposal(
-            world.decisions,
-            actor,
-            self._bounded(raw),
-            reason,
-            latency,
-            {
-                "prompt_tokens": getattr(details, "prompt_tokens", None),
-                "output_tokens": getattr(details, "output_tokens", None),
-                "raw": getattr(details, "raw", None) if reason else None,
-            }
-            if details is not None
-            else {},
-        )
+        return consult(self.state(), self.breaker(), provider, needs)
 
     def _transition(
         self,
@@ -192,7 +144,7 @@ class Store:
                     (request[0],),
                 ).fetchone()
                 if old is not None:
-                    if (old[0], old[1]) != (request[1], self._bounded(request[2])):
+                    if (old[0], old[1]) != (request[1], bounded(request[2])):
                         raise ValueError("Request unavailable")
                     self.connection.rollback()
                     return Outcome(**json.loads(old[2]))
@@ -207,7 +159,7 @@ class Store:
                 if (proposal.decisions, proposal.actor) != (world.decisions, actor):
                     raise ValueError("State changed during provider call")
                 action_id, raw = f"decision:{world.decisions}", proposal.raw
-            raw = self._bounded(raw)
+            raw = bounded(raw)
             outcome, started = apply(world, actor, action_id, raw)
             self.connection.execute(
                 "INSERT INTO decisions VALUES (?, ?, ?, ?)",
@@ -251,28 +203,12 @@ class Store:
         return BreakerState(**value) if isinstance(value, dict) else BreakerState()
 
     def _record_call(self, action_id: str, proposal: Proposal, tick: int) -> None:
-        if proposal.source == "rules":
-            self._put(
-                f"provider_call:{action_id}",
-                {"source": "rules", "reason": None, "latency_ms": 0, "tick": tick},
-            )
-            return
         before = self.breaker()
-        # A skipped call says nothing about the provider; counting it would extend the pause.
-        after = (
-            before
-            if proposal.reason == "breaker_open"
-            else record(before, tick, proposal.reason is None)
-        )
+        after = breaker_after(before, proposal, tick)
         if after != before:
             self._put("provider_breaker", asdict(after))
-        if proposal.reason is not None or proposal.details:
-            body = {
-                "reason": proposal.reason,
-                "latency_ms": proposal.latency_ms,
-                "tick": tick,
-                **proposal.details,
-            }
+        body = telemetry(proposal, tick)
+        if body is not None:
             self._put(f"provider_call:{action_id}", body)
 
     def provider_calls(self) -> list[tuple[str, dict]]:
@@ -313,7 +249,3 @@ class Store:
         except BaseException:
             self.connection.rollback()
             raise
-
-    @staticmethod
-    def _bounded(raw: object) -> str:
-        return raw if isinstance(raw, str) and len(raw) <= 4096 else ""

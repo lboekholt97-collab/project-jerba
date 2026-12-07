@@ -17,13 +17,14 @@ M1c adds an optional local Ollama provider; later phases remain outside this imp
 - [Prioritized backlog and milestone acceptance](docs/BACKLOG.md)
 - [Architecture approval and scope](docs/decisions/0001-phase-0-proposal.md)
 - [Development instructions](AGENTS.md)
+- [Source layout](docs/decisions/0005-layered-source-layout.md): domain, engine, adapters, cli, tools
 
 PROJECT_PLAN.md is a byte-for-byte copy of the supplied project-jerba.txt; the original is preserved. Later scoped decisions supplement the vision rather than silently rewriting it.
 
 The Phase 0 starter benchmark is ready. With Ollama running:
 
 ```powershell
-uv run python src/jerba/benchmark.py
+uv run python src/jerba/tools/benchmark.py
 ```
 
 See [the run guide](docs/RUN_BENCHMARK.md) for what happens, how to read results, and how to run tests.

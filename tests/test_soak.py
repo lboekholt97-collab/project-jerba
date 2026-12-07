@@ -7,6 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from jerba.adapters import sampling
 from jerba.adapters.providers.mock import MockProvider
 from jerba.adapters.providers.ollama import OllamaProvider, OllamaSettings, ProviderError
 from jerba.adapters.sqlite.store import Store
@@ -111,28 +112,28 @@ def test_process_memory_parses_localized_tasklist(monkeypatch):
         '"ollama app.exe","99","Console","1","10.240 K"\n'
     )
     monkeypatch.setattr(
-        soak.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout, "")
+        sampling.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout, "")
     )
-    assert soak.process_memory_mb("IMAGENAME eq ollama*") == (1234567 + 10240) >> 10
+    assert sampling.process_memory_mb("IMAGENAME eq ollama*") == (1234567 + 10240) >> 10
     info = "INFO: Er zijn geen taken actief die voldoen aan de opgegeven criteria."
     monkeypatch.setattr(
-        soak.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, info, "")
+        sampling.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, info, "")
     )
-    assert soak.process_memory_mb("IMAGENAME eq ollama*") is None
+    assert sampling.process_memory_mb("IMAGENAME eq ollama*") is None
 
     def missing(*a, **k):
         raise FileNotFoundError
 
-    monkeypatch.setattr(soak.subprocess, "run", missing)
-    assert soak.process_memory_mb("x") is None and soak.gpu_now() is None
+    monkeypatch.setattr(sampling.subprocess, "run", missing)
+    assert sampling.process_memory_mb("x") is None and sampling.gpu_now() is None
 
 
 def test_sampler_writes_header_and_rows_with_blank_unavailable_sources(monkeypatch, tmp_path):
-    monkeypatch.setattr(soak, "system_memory_mb", lambda: (16000, 9000))
-    monkeypatch.setattr(soak, "process_memory_mb", lambda f: 5000 if "ollama" in f else None)
-    monkeypatch.setattr(soak, "gpu_now", lambda: None)
+    monkeypatch.setattr(sampling, "system_memory_mb", lambda: (16000, 9000))
+    monkeypatch.setattr(sampling, "process_memory_mb", lambda f: 5000 if "ollama" in f else None)
+    monkeypatch.setattr(sampling, "gpu_now", lambda: None)
     path = tmp_path / "out" / "samples.csv"
-    sampler = soak.Sampler(path, interval=0.05)
+    sampler = sampling.Sampler(path, interval=0.05)
     sampler.start()
     time.sleep(0.2)
     sampler.stop()
@@ -222,7 +223,7 @@ def test_unload_calls_ollama_once(monkeypatch, tmp_path):
 
 
 def test_soak_run_writes_samples_and_reports_even_when_interrupted(monkeypatch, tmp_path):
-    class QuietSampler(soak.Sampler):
+    class QuietSampler(sampling.Sampler):
         def row(self):
             return ["t", 0, 16000, 9000, 5000, 100, 4000, 8000, 55]
 

@@ -1,13 +1,7 @@
 """Pure deterministic mock: no GPU, SDK, network, host tools, or mutable context."""
 
-from typing import Protocol
-
+from jerba.engine.actions import Action, GoalProposal
 from jerba.engine.observations import Observation
-from jerba.engine.simulation import Action, GoalProposal
-
-
-class Provider(Protocol):
-    def decide(self, observation: Observation) -> str: ...
 
 
 class MockProvider:

@@ -3,7 +3,7 @@
 ## Follow-up: seeded scenes (v2)
 
 ```powershell
-uv run python src/jerba/behavior_probe.py --scenes seeded --sample-gpu
+uv run python src/jerba/tools/behavior_probe.py --scenes seeded --sample-gpu
 ```
 
 This retains four goal choices and replaces the dialogue scenes with three targeted fixtures:
@@ -26,7 +26,7 @@ This is a fixed experiment with fictional Mira and Sam, not the two-inhabitant s
 There is no world mutation, clock, persistent memory, economy, or autonomous loop.
 
 ```powershell
-uv run python src/jerba/behavior_probe.py --sample-gpu
+uv run python src/jerba/tools/behavior_probe.py --sample-gpu
 ```
 
 Uses installed local qwen3:8b, 4K context, 256 output tokens, thinking off, temperature 0,

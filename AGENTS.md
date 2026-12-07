@@ -19,6 +19,7 @@
 
 ## Approved coding conventions
 - Python src/jerba package; typed public interfaces; small modules named for responsibilities.
+- Layers (ADR 0005): domain (pure) <- engine <- adapters <- cli; tools is standalone. Dependencies point inward only; tests/test_architecture.py enforces it, so classify any new package there.
 - Use Pydantic at input boundaries; simple Python domain types for rules. No orchestration framework without demonstrated need.
 - Use integer simulation ticks and integer resource quantities; money uses integer minor units when introduced.
 - UTF-8 files, LF line endings, snake_case Python names. Explain non-obvious invariants rather than narrating code.
