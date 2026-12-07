@@ -119,3 +119,10 @@ zijn gecorrigeerd zonder de scope van dit ADR te verruimen.
   zijn, met doelen uit de eigen observatie. De engine valideert elk voorstel opnieuw.
 - **Rapport.** Faalpercentage per modelaanroep, overgeslagen en door regels beslist apart, en
   herhaling ook per soort actie.
+
+## Oplevering (2026-12-07)
+
+De technische lead zei "lever maar op" na de soak. Dit autoriseert alleen het pushen van `feat/m1c`
+en het openen van een PR naar `main`. Mergen is niet geautoriseerd en vraagt een aparte opdracht.
+De soak duurde ongeveer 13 minuten in plaats van twee uur; dat is een open punt, geen geslaagde
+twee-uurs soak (zie docs/BACKLOG.md en docs/M1C.md).
