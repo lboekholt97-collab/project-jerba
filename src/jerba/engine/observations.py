@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from jerba.domain import items, routes
 from jerba.domain.cognition import retrieve
 from jerba.domain.conversations import current, invite_allowed
 from jerba.domain.world import CONVERSATION_VERSION, Claim, Goal, Memory, World, can_enter
@@ -16,6 +17,25 @@ class ConversationView:
     next_speaker: str | None
     turns: int
     claims: tuple[Claim, ...]
+
+
+@dataclass(frozen=True)
+class ItemView:
+    item: str
+    quantity: int
+    edible: bool
+
+
+@dataclass(frozen=True)
+class ContainerView:
+    """A container in the actor's room. Contents and free space only with access (M2a)."""
+
+    id: str
+    name: str
+    public: bool
+    accessible: bool
+    items: tuple[ItemView, ...]
+    space: int
 
 
 @dataclass(frozen=True)
@@ -39,6 +59,33 @@ class Observation:
     conversation: ConversationView | None = None
     invitees: tuple[str, ...] = ()
     conversation_cooldown: int = 0
+    items_enabled: bool = False
+    eat_min_hunger: int = 0
+    inventory: tuple[ItemView, ...] = ()
+    inventory_space: int = 0
+    containers: tuple[ContainerView, ...] = ()
+    routes: tuple[tuple[str, str], ...] = ()  # M2a: (known room, neighbor to move to first)
+
+
+def item_views(world: World, held: dict[str, int]) -> tuple[ItemView, ...]:
+    return tuple(ItemView(k, n, world.item_kinds[k].edible) for k, n in sorted(held.items()))
+
+
+def container_views(world: World, actor_id: str) -> tuple[ContainerView, ...]:
+    views = []
+    for c in items.visible_containers(world, actor_id):
+        access = items.can_access(world, actor_id, c)
+        views.append(
+            ContainerView(
+                c.id,
+                c.name,
+                c.owner is None,
+                access,
+                item_views(world, c.items) if access else (),
+                c.capacity - items.total(c.items) if access else 0,
+            )
+        )
+    return tuple(views)
 
 
 def observe(world: World, actor_id: str) -> Observation:
@@ -69,4 +116,10 @@ def observe(world: World, actor_id: str) -> Observation:
         else None,
         tuple(sorted(a for a in world.inhabitants if invite_allowed(world, actor_id, a))),
         actor.conversation_cooldown,
+        items.enabled(world),
+        world.rules.eat_min_hunger,
+        item_views(world, actor.inventory),
+        world.rules.inventory_limit - items.total(actor.inventory) if items.enabled(world) else 0,
+        container_views(world, actor_id),
+        tuple(routes.first_steps(world, actor_id).items()) if items.enabled(world) else (),
     )

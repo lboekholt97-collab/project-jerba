@@ -11,6 +11,10 @@ class MockProvider:
             social = self._social(o)
             if social is not None:
                 return social.model_dump_json()
+        if o.items_enabled:
+            supplies = self._supplies(o)
+            if supplies is not None:
+                return supplies.model_dump_json()
         if o.cognition:
             return self._cognitive(o).model_dump_json()
         if o.energy <= 30 and o.room == o.home:
@@ -55,6 +59,28 @@ class MockProvider:
         return None
 
     @staticmethod
+    def _supplies(o: Observation) -> Action | None:
+        """M2a: eat when hungry, stock up from public supply, store surplus at home."""
+        edible = [v.item for v in o.inventory if v.edible]
+        if o.hunger >= max(35, o.eat_min_hunger) and edible:
+            return Action(kind="eat", item=edible[0])
+        carried = sum(v.quantity for v in o.inventory)
+        for c in o.containers:
+            food = [v.item for v in c.items if v.edible]
+            if not c.accessible or not food or not o.inventory_space:
+                continue
+            if o.hunger >= 35 or (c.public and carried < 2):
+                amount = min(
+                    2, o.inventory_space, next(v.quantity for v in c.items if v.item == food[0])
+                )
+                return Action(kind="take", target=c.id, item=food[0], quantity=amount)
+        if carried >= 2:
+            for c in o.containers:
+                if c.accessible and not c.public and c.space:
+                    return Action(kind="put", target=c.id, item=o.inventory[0].item, quantity=1)
+        return None
+
+    @staticmethod
     def _cognitive(o: Observation) -> Action:
         proposal = None
         if o.goal and o.goal.status == "active":
@@ -66,6 +92,8 @@ class MockProvider:
                 kind, target = "eat", o.room
             elif o.destinations:
                 # Prefer a destination not recently visited in this actor's retrieved memories.
+                # M2a knows the whole reachable map; M1 only the neighbors.
+                candidates = [room for room, _ in o.routes] or list(o.destinations)
                 visits = {
                     room: max(
                         (
@@ -78,9 +106,13 @@ class MockProvider:
                         ),
                         default=-1,
                     )
-                    for room in o.destinations
+                    for room in candidates
                 }
-                kind, target = "visit", min(o.destinations, key=lambda room: (visits[room], room))
+                # Ties rotate with the decision count so unvisited rooms all get a turn.
+                turn = {
+                    room: (i - o.decision) % len(candidates) for i, room in enumerate(candidates)
+                }
+                kind, target = "visit", min(candidates, key=lambda room: (visits[room], turn[room]))
             else:
                 return Action(kind="wait")
             proposal = GoalProposal(kind=kind, target=target)
@@ -88,8 +120,8 @@ class MockProvider:
             action = Action(kind="sleep")
         elif o.hunger >= 70 and o.food:
             action = Action(kind="eat")
-        elif target != o.room and target in o.destinations:
-            action = Action(kind="move", target=target)
+        elif target != o.room and (step := dict(o.routes).get(target, target)) in o.destinations:
+            action = Action(kind="move", target=step)
         elif target == o.room and kind == "rest":
             action = Action(kind="sleep")
         elif target == o.room and kind == "eat" and o.food:

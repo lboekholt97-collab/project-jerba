@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import Field, field_validator, model_validator
 
+from jerba.domain.items import TRANSFER_LIMIT
 from jerba.engine.actions import Action
 from jerba.engine.configuration import Boundary
 from jerba.engine.observations import Observation
@@ -72,6 +73,8 @@ def action_schema(o: Observation) -> dict:
     goal: dict = {}
     if o.cognition:
         rooms = list(dict.fromkeys([o.room, o.home, *o.destinations]))
+        if o.items_enabled:
+            rooms = [o.room, *(room for room, _ in o.routes)]
         goal["goal"] = {
             "type": "object",
             "properties": {
@@ -84,7 +87,9 @@ def action_schema(o: Observation) -> dict:
     branches = [_branch("wait", **goal)]
     if o.destinations:
         branches.append(_branch("move", ("target",), target={"enum": list(o.destinations)}, **goal))
-    if o.food > 0:
+    if o.items_enabled:
+        branches += _item_branches(o, goal)
+    elif o.food > 0 and o.hunger >= o.eat_min_hunger:
         branches.append(_branch("eat", **goal))
     if o.room == o.home:
         branches.append(_branch("sleep", **goal))
@@ -101,6 +106,33 @@ def action_schema(o: Observation) -> dict:
             text = {"type": "string", "minLength": 1, "maxLength": 240}
             branches.append(_branch("say", ("conversation_id", "text"), text=text, **cid))
     return {"anyOf": branches}
+
+
+def _item_branches(o: Observation, goal: dict) -> list[dict]:
+    """M2a: eat from the inventory, take from and put into accessible containers here."""
+    branches = []
+    edible = [v.item for v in o.inventory if v.edible]
+    if edible and o.hunger >= o.eat_min_hunger:
+        branches.append(_branch("eat", ("item",), item={"enum": edible}, **goal))
+    required = ("target", "item", "quantity")
+    for c in o.containers:
+        if not c.accessible:
+            continue
+        cid = {"enum": [c.id]}
+        if c.items and o.inventory_space:
+            most = min(TRANSFER_LIMIT, o.inventory_space)
+            amount = {"type": "integer", "minimum": 1, "maximum": most}
+            kinds = {"enum": [v.item for v in c.items]}
+            branches.append(
+                _branch("take", required, target=cid, item=kinds, quantity=amount, **goal)
+            )
+        if o.inventory and c.space:
+            amount = {"type": "integer", "minimum": 1, "maximum": min(TRANSFER_LIMIT, c.space)}
+            kinds = {"enum": [v.item for v in o.inventory]}
+            branches.append(
+                _branch("put", required, target=cid, item=kinds, quantity=amount, **goal)
+            )
+    return branches
 
 
 class ProviderError(Exception):
@@ -166,6 +198,9 @@ def build_messages(
         data = asdict(view)
         data.pop("cognition")
         data.pop("conversations_enabled")
+        if not data.pop("items_enabled"):
+            for key in ("eat_min_hunger", "inventory", "inventory_space", "containers", "routes"):
+                data.pop(key)  # M1 prompts stay exactly as they were
         user = json.dumps(data, ensure_ascii=False, sort_keys=True)
         if estimate_tokens(SYSTEM) + estimate_tokens(user) <= settings.max_prompt_tokens:
             return (

@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from jerba.domain import conversations
+from jerba.domain import conversations, items
 from jerba.domain.cognition import goal_allowed, remember, start_goal, update_goal
 from jerba.domain.world import Activity, Event, World, can_enter
-from jerba.engine.actions import Action
+from jerba.engine.actions import TRANSFERS, Action
 
 
 @dataclass(frozen=True)
@@ -27,10 +27,14 @@ def prepare(world: World) -> tuple[str, list[Event]]:
     if all(a.activity is not None for a in world.inhabitants.values()):
         due = min(a.activity.end_tick for a in world.inhabitants.values() if a.activity)
         elapsed = due - world.tick
+        rules = world.rules
         for actor in world.inhabitants.values():
-            actor.hunger = min(100, actor.hunger + elapsed * world.rules.hunger_per_tick)
+            actor.hunger = min(100, actor.hunger + elapsed * rules.hunger_per_tick)
             if actor.activity is None or actor.activity.kind != "sleep":
-                actor.energy = max(0, actor.energy - elapsed * world.rules.energy_per_tick)
+                moving = actor.activity is not None and actor.activity.kind == "move"
+                extra = rules.move_energy_extra if moving else 0
+                actor.energy = max(0, actor.energy - elapsed * (rules.energy_per_tick + extra))
+        items.restock(world, world.tick, due)
         world.tick = due
         for actor_id in actors:
             actor = world.inhabitants[actor_id]
@@ -41,7 +45,12 @@ def prepare(world: World) -> tuple[str, list[Event]]:
                 assert activity.target is not None
                 actor.room = activity.target
             elif activity.kind == "eat":
-                actor.hunger = max(0, actor.hunger - world.rules.meal_relief)
+                relief = (
+                    world.item_kinds[activity.target].meal_relief
+                    if activity.target is not None
+                    else world.rules.meal_relief
+                )
+                actor.hunger = max(0, actor.hunger - relief)
             elif activity.kind == "sleep":
                 actor.energy = min(100, actor.energy + world.rules.sleep_recovery)
             completed = Event(
@@ -81,8 +90,20 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
         return action.target in world.rooms[actor.room].neighbors and can_enter(
             world, actor_id, action.target
         )
+    if action.kind in TRANSFERS:
+        assert action.target is not None and action.item is not None and action.quantity
+        check = items.can_take if action.kind == "take" else items.can_put
+        return items.enabled(world) and check(
+            world, actor_id, action.target, action.item, action.quantity
+        )
     if action.kind == "eat":
-        return world.rooms[actor.room].food > 0
+        if items.enabled(world):
+            return items.can_eat(world, actor_id, action.item)
+        return (
+            action.item is None
+            and world.rooms[actor.room].food > 0
+            and actor.hunger >= world.rules.eat_min_hunger
+        )
     if action.kind == "sleep":
         return actor.room == actor.home
     return True
@@ -110,7 +131,7 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
                 world, actor_id, action_id, action.kind, action.target, action.text
             )
         )
-    elif accepted and action.kind in {"move", "eat", "sleep"}:
+    elif accepted and action.kind in {"move", "eat", "sleep"} | TRANSFERS:
         conversation = conversations.current(world, actor_id)
         if conversation:
             events.append(conversations.close(world, conversation, actor_id, action_id, "ended"))
@@ -121,14 +142,28 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         rejected = Event(world.tick, actor_id, action_id, "rejected", "wait", actor.room)
         events.append(rejected)
         remember(world, rejected)
-    if action.kind == "eat":
+    target = action.target
+    if action.kind == "eat" and action.item is not None:
+        items.remove(actor.inventory, action.item, 1)
+        target = action.item  # completion looks up this kind's meal relief
+    elif action.kind == "eat":
         world.rooms[actor.room].food -= 1
-    duration = (
-        1
-        if action.kind in conversations.SOCIAL_ACTIONS
-        else getattr(world.rules, f"{action.kind}_ticks")
-    )
-    actor.activity = Activity(action_id, action.kind, world.tick + duration, action.target)
+    elif action.kind in TRANSFERS:
+        assert action.target is not None and action.item is not None and action.quantity
+        container = world.containers[action.target].items
+        source, destination = (
+            (container, actor.inventory) if action.kind == "take" else (actor.inventory, container)
+        )
+        items.remove(source, action.item, action.quantity)
+        items.add(destination, action.item, action.quantity)
+    if action.kind in conversations.SOCIAL_ACTIONS:
+        duration = 1
+    elif action.kind == "move":
+        assert action.target is not None
+        duration = world.rooms[actor.room].travel.get(action.target, world.rules.move_ticks)
+    else:
+        duration = getattr(world.rules, f"{action.kind}_ticks")
+    actor.activity = Activity(action_id, action.kind, world.tick + duration, target)
     actor.decisions += 1
     world.decisions += 1
     world.cursor = (sorted(world.inhabitants).index(actor_id) + 1) % len(world.inhabitants)
