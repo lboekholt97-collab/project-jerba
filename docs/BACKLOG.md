@@ -14,8 +14,13 @@ transport, `--basetemp` outside the default temp folder and the pytest cache dis
 (both fail on this machine's permissions).
 Real model: one agent smoke run of 20 decisions with `qwen3:8b` on a scratch database (0 failures,
 all accepted, prompt max 1034 tokens); it exposed a misleading summary for invitees, now fixed.
-Not yet done: the 20-minute rehearsal and the two-hour soak with restart (acceptance 5 and 6 in
-ADR 0007), to be run by the technical lead with the guide. No push, PR or merge is authorized.
+Real-model follow-up: a roughly 10-minute rehearsal demonstrated conversations and sustained
+food supply (acceptance 5). The shortened soak with restart has 302 decisions, 276 model calls,
+zero failures/rejections, matching replay and restart at tick 35; free RAM >=6846 MB and GPU
+<60 C. The two sample files cover 273 seconds, not the lead's estimated 15 minutes. The lead
+decided not to run longer; the 120-minute criterion is not met. See M2A.md and ADR 0007.
+M2a closure remains the lead's decision. ADR 0008 proposes M2b, starting with Dutch dialogue;
+no M2b implementation is authorized. No push, PR or merge is authorized.
 
 Previous checkpoint: **M1 closed with recorded deviations** by the technical lead on 2026-12-07;
 see [ADR 0006](decisions/0006-m1-closed-with-deviations.md). Infrastructure and performance are
@@ -138,7 +143,7 @@ See RUN_BENCHMARK.md.
 | M1-4 | 1 | Scheduler, goals, bounded conversation | Actors progress independently; durations, cooldowns, fairness and call budgets tested. |
 | M1-5 | 1 | Ollama adapter, CLI and degradation | Timeouts, malformed JSON, refusals and unavailable provider handled; pause/resume and unload available. |
 | M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
-| M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Approved 2026-12-07 (ADR 0007); implemented on feat/m2a. Open: rehearsal and two-hour soak with restart. |
+| M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Implemented; rehearsal and shortened restart soak analyzed (M2A.md). Two-hour criterion not met; lead declines longer run. Closure pending. |
 | Later | 2+ | M2b time of day, leisure, social activities; M2c tiles; five inhabitants, visual world, economy, creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants

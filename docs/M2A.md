@@ -159,6 +159,43 @@ via `jerba` gaf daarna 1327 MB voor Ollama plus runner en 8379 MB vrij.
 - Gesprekken liepen altijd tot de limiet van 6 uitspraken en herhaalden onderwerpen ("kun je me
   helpen eten te vinden", "ik heb soep"). Er werd soep beloofd, maar geven bestaat nog niet (M2b).
 
+## Soak (7 december 2026, verkort, met herstart)
+
+De lead meldde ongeveer 15 minuten en besloot niet langer te draaien. De bestanden van
+`soak2.sqlite3` tonen een kortere run: `20261207-202116` en `20261207-202252` hebben hun
+laatste samples op 61 en 212 seconden, samen 273 seconden (4 min 33 s gemeten dekking).
+De rapporten zijn geschreven om 20:22:41 en 20:26:51; vanaf de starttijden is dat samen
+ongeveer 5 min 24 s inclusief afronding. De exacte actieve duur staat niet in de rapporten.
+De eerdere poging met de grote prompt-cache telt niet mee. Alle ruwe uitvoer blijft buiten Git.
+
+| Meting | Uitkomst |
+|---|---|
+| Beslissingen (cumulatief, rapporten niet optellen) | 302, tick 133; 276 modelaanroepen, 26 regelbeslissingen |
+| Fouten, breaker, afgewezen | 0, 0, 0 |
+| Latentie | p50 584 ms, p95 981 ms, max 1163 ms |
+| Prompttokens | 996,2 -> 961,6; max 1312 |
+| Vrij systeem-RAM | minimaal 6846 MB over alle 11 samples |
+| Ollama inclusief runner | 1825-2094 MB; eerste deel 1928 -> 2094, tweede 1942 -> 1929 MB; fluctueert, geen aanhoudende stijging in deze korte reeks |
+| GPU | piek 6357 MiB, 59,12 C |
+| Herstart | eerste rapport eindigt op tick 35; `decision:74` en de eerste volgende `decision:75` beide tick 35; replay komt overeen |
+| Gesprekken | 5 geaccepteerd; 24 uitspraken, 22 verschillend; Lot/Mira 18, Mira/Sam 6 |
+| Voedsel | start 22, minimum 18, eind 21 |
+| Honger bij eten | 13 keer, minimum/mediaan 30; 0 onder de drempel |
+
+**Toetsing:** criterium 1 (120 minuten) **niet gehaald**. Geen fouten gemeld door de lead;
+geen terminaltranscript beschikbaar om onafhankelijk op tracebacks te controleren. Criteria
+2, 3, 4, 5, 6 en 7 gehaald binnen deze verkorte meetperiode. Replay reproduceert de opgeslagen
+toestand; de herstartgrens sluit aan zonder dubbele actie-ID's. Langdurige stabiliteit is
+hiermee niet bewezen. De lead beslist over afsluiting van M2a; die is nog niet vastgelegd.
+
+**Gesprekken en gedrag (handmatig gelezen, database alleen-lezen):** 24 Engelse uitspraken,
+0 Nederlandse; het plaatswoord "plei" maakt een Engelse zin niet Nederlandstalig. Twee exacte
+herhalingen bovenop 22 unieke teksten, plus bijna gelijke zinnen over samen eten en spullen
+dragen. Drie van de vier gesprekken met uitspraken gaan over eten; het andere over voorraden
+halen. Een vijfde geaccepteerd gesprek heeft nog geen uitspraken. Het model koos 216/276 keer
+`move` (78,3%), `put` 0/90 en `invite` 5/5. Beloften om appels of soep te delen verplaatsen
+geen voorwerpen. Deze bevindingen onderbouwen het voorstel in ADR 0008.
+
 ## Wat dit niet bewijst
 
 Twintig beslissingen zeggen niets over twee uur. Of de gesprekken inhoudelijk goed zijn, moet een

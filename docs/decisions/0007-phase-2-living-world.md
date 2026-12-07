@@ -245,3 +245,13 @@ het voorstel, geen van alle buiten de scope van M2a:
   van de agent zette de technische lead `LLAMA_ARG_CACHE_RAM=1024` als gebruikersvariabele en
   herstartte Ollama: daarna 1806 MB, latentie gelijk. De eerste soakpoging (`data/m2a/soak.sqlite3`)
   telt niet mee; de soak start opnieuw met een nieuwe database.
+
+## Besluit over de soakduur (2026-12-07)
+
+De lead meldde: "ik heb net een soak gedaan van ~15 minuten weer incl herstart. Langer ga ik
+hem niet laten lopen want ik heb het gevoel dat het allemaal wel goed gaat lol."
+Daarmee is besloten de run niet te verlengen. De meetbestanden van `soak2.sqlite3` bevatten
+273 seconden sampledekking over twee delen (ongeveer 5 min 24 s van starts tot rapporten),
+niet 15 minuten. Zie [M2A.md](../M2A.md) voor de zeven criteria en herstartbewijs.
+De eis van 120 minuten is niet gehaald; langdurige stabiliteit blijft onbewezen.
+Dit legt geen afsluiting van M2a of goedkeuring van M2b vast.

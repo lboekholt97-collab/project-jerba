@@ -4,6 +4,22 @@ Geschreven op 7 december 2026 voor de volgende ontwikkelagent. Lees eerst AGENTS
 [ADR 0006](decisions/0006-m1-closed-with-deviations.md), [ADR 0007](decisions/0007-phase-2-living-world.md)
 en [M2A.md](M2A.md). Daar staan de regels en het waarom; dit document zegt alleen wat er nu te doen is.
 
+## Update na analyse (7 december 2026)
+
+Taken 1-3 hieronder zijn als analyse/documentatie uitgevoerd op `docs/m2b-proposal`, vanaf
+`feat/m2a`. De oude stand hieronder is historische overdrachtscontext.
+
+- Soak gestopt door de lead; geen langere run gewenst. Twee delen van `soak2.sqlite3`:
+  273 seconden sampledekking, circa 5 min 24 s inclusief afronding, niet de geschatte 15 minuten.
+- 302 beslissingen, 0 fouten, replay gelijk, herstart op tick 35; RAM minimaal 6846 MB.
+  De 120-minuteneis is niet gehaald; overige criteria binnen de korte meetperiode wel.
+- Alle 24 uitspraken zijn Engels. Resultaten staan in M2A.md en BACKLOG.md; het besluit om
+  niet langer te draaien staat in ADR 0007. M2a is nog niet door de lead afgesloten.
+- [ADR 0008](decisions/0008-m2b-time-leisure-social.md) is **voorstel, niet goedgekeurd**,
+  met Nederlands als eerste apart goed te keuren stap. Geen M2b-code gebouwd.
+- Volgende stap: lead beoordeelt M2a-afsluiting en stap 1 van ADR 0008. Geen push/PR/merge
+  zonder expliciete opdracht.
+
 ## Stand van zaken
 
 - Branch `feat/m2a`, gestapeld op `docs/before-world`, beide alleen lokaal. Niets gepusht. Push, PR
