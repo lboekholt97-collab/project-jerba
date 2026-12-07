@@ -5,11 +5,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from jerba.configuration import WorldConfig
-from jerba.mock_provider import MockProvider
-from jerba.ollama_provider import OllamaProvider, OllamaSettings
-from jerba.persistence import Store, canonical
-from jerba.provider_guard import (
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.providers.ollama import OllamaProvider, OllamaSettings
+from jerba.adapters.sqlite.store import Store, canonical
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.provider_guard import (
     FAILURE_THRESHOLD,
     PAUSE_TICKS,
     BreakerState,

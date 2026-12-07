@@ -10,12 +10,12 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from jerba.configuration import WorldConfig
-from jerba.domain import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
-from jerba.mock_provider import Provider
-from jerba.observations import Observation, observe
-from jerba.provider_guard import BreakerState, is_open, record
-from jerba.simulation import Outcome, apply, prepare
+from jerba.adapters.providers.mock import Provider
+from jerba.domain.world import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import Observation, observe
+from jerba.engine.provider_guard import BreakerState, is_open, record
+from jerba.engine.simulation import Outcome, apply, prepare
 
 FaultHook = Callable[[str], None]
 WORLD_ADAPTER = TypeAdapter(World)

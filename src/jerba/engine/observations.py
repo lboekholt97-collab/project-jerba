@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass
 
-from jerba.cognition import retrieve
-from jerba.conversations import current, invite_allowed
-from jerba.domain import CONVERSATION_VERSION, Claim, Goal, Memory, World, can_enter
+from jerba.domain.cognition import retrieve
+from jerba.domain.conversations import current, invite_allowed
+from jerba.domain.world import CONVERSATION_VERSION, Claim, Goal, Memory, World, can_enter
 
 
 @dataclass(frozen=True)

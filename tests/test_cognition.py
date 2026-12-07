@@ -7,13 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from jerba.cognition import GOAL_TICKS, MEMORY_LIMIT, RETRIEVAL_LIMIT, retrieve
-from jerba.configuration import WorldConfig
-from jerba.domain import can_enter
-from jerba.mock_provider import MockProvider
-from jerba.observations import observe
-from jerba.persistence import Store
-from jerba.simulation import apply, prepare
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.sqlite.store import Store
+from jerba.domain.cognition import GOAL_TICKS, MEMORY_LIMIT, RETRIEVAL_LIMIT, retrieve
+from jerba.domain.world import can_enter
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import observe
+from jerba.engine.simulation import apply, prepare
 
 
 @pytest.fixture
@@ -227,7 +227,7 @@ def test_process_exit_keeps_goal_memory_event_and_food_atomic(config, tmp_path, 
     script = """
 import os, sys
 from pathlib import Path
-from jerba.persistence import Store
+from jerba.adapters.sqlite.store import Store
 def crash(point):
     if point == sys.argv[2]:
         os._exit(73)
@@ -291,7 +291,7 @@ def test_unknown_cognition_version_and_inconsistent_rules_are_rejected(config, t
 
 
 def test_cli_exposes_only_requested_actor_projection(config, tmp_path, capsys):
-    from jerba.cli import main
+    from jerba.cli.app import main
 
     path = tmp_path / "cli.db"
     with Store(path, config) as store:

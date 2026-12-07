@@ -19,9 +19,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
-from jerba.mock_provider import Provider
-from jerba.observations import Observation
-from jerba.persistence import Store
+from jerba.adapters.providers.mock import Provider
+from jerba.adapters.sqlite.store import Store
+from jerba.engine.observations import Observation
 
 SAMPLE_FIELDS = (
     "utc",

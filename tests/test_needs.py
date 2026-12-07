@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from jerba import soak
-from jerba.configuration import WorldConfig
-from jerba.needs import URGENT_ENERGY, URGENT_HUNGER, urgent_action
-from jerba.observations import observe
-from jerba.persistence import Store
-from jerba.simulation import Action, apply, prepare
+from jerba.adapters.sqlite.store import Store
+from jerba.cli import soak
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.needs import URGENT_ENERGY, URGENT_HUNGER, urgent_action
+from jerba.engine.observations import observe
+from jerba.engine.simulation import Action, apply, prepare
 
 
 def config_with(**mira):

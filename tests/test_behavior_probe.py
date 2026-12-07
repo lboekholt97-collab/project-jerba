@@ -3,8 +3,8 @@ import json
 import httpx
 import pytest
 
-from jerba import behavior_probe as probe
-from jerba.benchmark import CASES, assess
+from jerba.tools import behavior_probe as probe
+from jerba.tools.benchmark import CASES, assess
 
 
 def test_distinguishes_rules_from_free_choices():

@@ -2,8 +2,8 @@
 
 from typing import Protocol
 
-from jerba.observations import Observation
-from jerba.simulation import Action, GoalProposal
+from jerba.engine.observations import Observation
+from jerba.engine.simulation import Action, GoalProposal
 
 
 class Provider(Protocol):

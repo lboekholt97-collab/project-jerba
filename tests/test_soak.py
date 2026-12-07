@@ -7,11 +7,12 @@ from pathlib import Path
 import httpx
 import pytest
 
-from jerba import cli, soak
-from jerba.configuration import WorldConfig
-from jerba.mock_provider import MockProvider
-from jerba.ollama_provider import OllamaProvider, OllamaSettings, ProviderError
-from jerba.persistence import Store
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.providers.ollama import OllamaProvider, OllamaSettings, ProviderError
+from jerba.adapters.sqlite.store import Store
+from jerba.cli import app as cli
+from jerba.cli import soak
+from jerba.engine.configuration import WorldConfig
 
 
 @pytest.fixture

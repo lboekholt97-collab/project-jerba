@@ -6,8 +6,8 @@ urgent hunger and exhaustion. Thresholds equal the mock's conversation-exit rule
 are fictional development rules versioned m1c-1; they are not model judgments.
 """
 
-from jerba.observations import Observation
-from jerba.simulation import Action
+from jerba.engine.observations import Observation
+from jerba.engine.simulation import Action
 
 URGENT_HUNGER = 70
 URGENT_ENERGY = 30

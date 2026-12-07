@@ -5,10 +5,10 @@ from typing import Literal
 
 from pydantic import ValidationError, model_validator
 
-from jerba import conversations
-from jerba.cognition import goal_allowed, remember, start_goal, update_goal
-from jerba.configuration import Boundary, Identifier
-from jerba.domain import Activity, Event, World, can_enter
+from jerba.domain import conversations
+from jerba.domain.cognition import goal_allowed, remember, start_goal, update_goal
+from jerba.domain.world import Activity, Event, World, can_enter
+from jerba.engine.configuration import Boundary, Identifier
 
 
 class GoalProposal(Boundary):

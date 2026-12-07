@@ -6,16 +6,16 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from jerba.configuration import WorldConfig
-from jerba.observations import observe
-from jerba.ollama_provider import (
+from jerba.adapters.providers.ollama import (
     OllamaProvider,
     OllamaSettings,
     ProviderError,
     action_schema,
     build_messages,
 )
-from jerba.persistence import Store
+from jerba.adapters.sqlite.store import Store
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import observe
 
 
 @pytest.fixture
@@ -122,7 +122,7 @@ def test_budgets_must_fit_context_window():
 
 def test_over_budget_drops_oldest_memories_then_claims_but_never_storage(config):
     world = config.world()
-    from jerba.domain import Claim, Memory
+    from jerba.domain.world import Claim, Memory
 
     mems = tuple(Memory(f"e{i}", i, "mira", "completed", "wait", "square", None) for i in range(5))
     claims = tuple(
@@ -130,7 +130,7 @@ def test_over_budget_drops_oldest_memories_then_claims_but_never_storage(config)
         for i in range(4)
     )
     base = observe(world, "mira")
-    from jerba.observations import ConversationView
+    from jerba.engine.observations import ConversationView
 
     view = ConversationView("conversation:x", ("mira", "sam"), "active", 16, "mira", 4, claims)
     obs = replace(base, memories=mems, conversation=view)
@@ -215,7 +215,7 @@ def minimal(branch):
 
 
 def opened(config, accept=True):
-    from jerba.simulation import apply
+    from jerba.engine.simulation import apply
 
     world = config.world()
     world.inhabitants["mira"].activity = None
@@ -245,7 +245,7 @@ def test_schema_only_offers_possible_actions_without_targets_on_eat(config):
 
 
 def test_every_schema_branch_is_accepted_by_the_engine_shape(config):
-    from jerba.simulation import Action
+    from jerba.engine.simulation import Action
 
     observations = [observe(config.world(), "mira")]
     pending = opened(config, accept=False)

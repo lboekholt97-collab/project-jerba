@@ -10,13 +10,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from jerba.configuration import WorldConfig
-from jerba.domain import CONVERSATION_VERSION
-from jerba.mock_provider import MockProvider, Provider
-from jerba.needs import urgent_action
-from jerba.observations import observe
-from jerba.persistence import Store
-from jerba.soak import Sampler, build_report, render, run_loop
+from jerba.adapters.providers.mock import MockProvider, Provider
+from jerba.adapters.sqlite.store import Store
+from jerba.cli.soak import Sampler, build_report, render, run_loop
+from jerba.domain.world import CONVERSATION_VERSION
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.needs import urgent_action
+from jerba.engine.observations import observe
 
 
 def status(store: Store) -> str:
@@ -51,7 +51,7 @@ def make_provider(kind: str, model: str, store: Store, *, require_model: bool = 
     if kind == "mock":
         return MockProvider()
     # Imported lazily so the default path never loads an HTTP client or model code.
-    from jerba.ollama_provider import OllamaProvider, OllamaSettings, ProviderError
+    from jerba.adapters.providers.ollama import OllamaProvider, OllamaSettings, ProviderError
 
     provider = OllamaProvider(OllamaSettings(model=model))
     try:
@@ -147,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     config = None
     try:
         if args.config is not None or not args.db.exists():
-            config_path = args.config or Path(__file__).resolve().parents[2] / "config/m1a.json"
+            config_path = args.config or Path(__file__).resolve().parents[3] / "config/m1a.json"
             config = WorldConfig.model_validate_json(config_path.read_text(encoding="utf-8"))
         with Store(args.db, config) as store:
             if args.command == "observe":
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def unload_model(model: str) -> int:
-    from jerba.ollama_provider import OllamaProvider, OllamaSettings, ProviderError
+    from jerba.adapters.providers.ollama import OllamaProvider, OllamaSettings, ProviderError
 
     try:
         OllamaProvider(OllamaSettings(model=model)).unload()
