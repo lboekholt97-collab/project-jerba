@@ -1,14 +1,19 @@
 """Strict fictional configuration boundary, separate from the benchmark fixtures."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from jerba.domain.world import (
     COGNITION_VERSION,
     CONVERSATION_VERSION,
+    M2A_VERSION,
     RULES_VERSION,
+    Container,
+    Household,
     Inhabitant,
+    ItemKind,
+    Restock,
     Room,
     Rules,
     World,
@@ -19,6 +24,7 @@ Identifier = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,63}$")]
 Quantity = Annotated[int, Field(ge=0, le=1_000_000)]
 Need = Annotated[int, Field(ge=0, le=100)]
 Duration = Annotated[int, Field(ge=1, le=1000)]
+Name = Annotated[str, Field(min_length=1, max_length=100)]
 
 
 class Boundary(BaseModel):
@@ -27,21 +33,52 @@ class Boundary(BaseModel):
 
 class RoomConfig(Boundary):
     id: Identifier
-    name: Annotated[str, Field(min_length=1, max_length=100)]
+    name: Name
     public: bool = False
     allowed: list[Identifier] = Field(default_factory=list)
     neighbors: list[Identifier]
     food: Quantity = 0
+    travel: dict[Identifier, Duration] = Field(default_factory=dict)
 
 
 class InhabitantConfig(Boundary):
     id: Identifier
-    name: Annotated[str, Field(min_length=1, max_length=100)]
+    name: Name
     home: Identifier
     room: Identifier
     hunger: Need = 20
     energy: Need = 80
     private_note: Annotated[str, Field(max_length=1000)] = "Fictieve testbewoner."
+    inventory: dict[Identifier, Annotated[int, Field(ge=1, le=100)]] = Field(default_factory=dict)
+
+
+class ItemKindConfig(Boundary):
+    id: Identifier
+    name: Name
+    edible: bool = False
+    meal_relief: Need = 0
+
+
+class RestockConfig(Boundary):
+    every_ticks: Duration
+    amount: Annotated[int, Field(ge=1, le=100)]
+    limits: dict[Identifier, Annotated[int, Field(ge=1, le=1000)]] = Field(min_length=1)
+
+
+class ContainerConfig(Boundary):
+    id: Identifier
+    name: Name
+    room: Identifier
+    owner: Identifier | None = None  # None means public
+    capacity: Annotated[int, Field(ge=1, le=1000)]
+    items: dict[Identifier, Annotated[int, Field(ge=1, le=1000)]] = Field(default_factory=dict)
+    restock: RestockConfig | None = None
+
+
+class HouseholdConfig(Boundary):
+    id: Identifier
+    name: Name
+    members: list[Identifier] = Field(min_length=1, max_length=100)
 
 
 class RulesConfig(Boundary):
@@ -53,15 +90,24 @@ class RulesConfig(Boundary):
     energy_per_tick: Need = 1
     meal_relief: Need = 35
     sleep_recovery: Need = 55
+    eat_min_hunger: Need = 0
+    move_energy_extra: Need = 0
+    inventory_limit: Annotated[int, Field(ge=0, le=100)] = 5
+    take_ticks: Duration = 1
+    put_ticks: Duration = 1
 
 
 class WorldConfig(Boundary):
     fictional: bool
+    version: Literal["m1", "m2a"] = "m1"
     cognition: bool = False
     conversations: bool = False
     rooms: list[RoomConfig] = Field(min_length=1, max_length=100)
     inhabitants: list[InhabitantConfig] = Field(min_length=1, max_length=100)
     rules: RulesConfig = Field(default_factory=RulesConfig)
+    items: list[ItemKindConfig] = Field(default_factory=list, max_length=100)
+    containers: list[ContainerConfig] = Field(default_factory=list, max_length=200)
+    households: list[HouseholdConfig] = Field(default_factory=list, max_length=100)
 
     @model_validator(mode="after")
     def references(self) -> "WorldConfig":
@@ -69,26 +115,90 @@ class WorldConfig(Boundary):
             raise ValueError("Conversations require cognition")
         if not self.fictional:
             raise ValueError("M1a requires explicitly fictional fixtures")
+        if self.version == "m1":
+            uses_m2a = self.items or self.containers or self.households
+            uses_m2a = uses_m2a or any(r.travel for r in self.rooms)
+            if uses_m2a or any(a.inventory for a in self.inhabitants):
+                raise ValueError("Items, containers, households and travel require version m2a")
+        else:
+            self._m2a_references()
         world = self.world()
         if len(world.rooms) != len(self.rooms) or len(world.inhabitants) != len(self.inhabitants):
             raise ValueError("Duplicate identifiers")
+        holders = world.inhabitants.keys() | world.households.keys()
         for room in world.rooms.values():
-            if not set(room.allowed) <= world.inhabitants.keys():
+            if not set(room.allowed) <= holders:
                 raise ValueError("Unknown permission holder")
             for neighbor in room.neighbors:
                 if neighbor not in world.rooms or room.id not in world.rooms[neighbor].neighbors:
                     raise ValueError("Room links must exist and be bidirectional")
+            for neighbor, ticks in room.travel.items():
+                if neighbor not in room.neighbors:
+                    raise ValueError("Travel times must name a neighbor")
+                if world.rooms[neighbor].travel.get(room.id, ticks) != ticks:
+                    raise ValueError("Travel times must be symmetric")
         for actor in world.inhabitants.values():
             if not all(can_enter(world, actor.id, room) for room in (actor.room, actor.home)):
                 raise ValueError("Inhabitant must have access to initial room and home")
         return self
 
+    def _m2a_references(self) -> None:
+        if not self.conversations:
+            raise ValueError("Version m2a requires cognition and conversations")
+        if any(r.food for r in self.rooms):
+            raise ValueError("Version m2a keeps food in containers, not in rooms")
+        ids = [a.id for a in self.inhabitants] + [h.id for h in self.households]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Inhabitant and household IDs must be distinct")
+        kinds = {k.id for k in self.items}
+        if len(kinds) != len(self.items) or len({c.id for c in self.containers}) != len(
+            self.containers
+        ):
+            raise ValueError("Duplicate identifiers")
+        if any(k.edible != (k.meal_relief > 0) for k in self.items):
+            raise ValueError("Edible items need meal relief, others none")
+        members = [m for h in self.households for m in h.members]
+        known = {a.id for a in self.inhabitants}
+        if len(members) != len(set(members)) or not set(members) <= known:
+            raise ValueError("Household members must exist and belong to one household")
+        for actor in self.inhabitants:
+            if not actor.inventory.keys() <= kinds:
+                raise ValueError("Unknown item kind")
+            if sum(actor.inventory.values()) > self.rules.inventory_limit:
+                raise ValueError("Inventory over limit")
+        rooms = {r.id for r in self.rooms}
+        for c in self.containers:
+            limits = c.restock.limits if c.restock else {}
+            if c.room not in rooms or not (c.items.keys() | limits.keys()) <= kinds:
+                raise ValueError("Unknown container room or item kind")
+            if c.owner is not None and c.owner not in ids:
+                raise ValueError("Unknown container owner")
+            if sum(c.items.values()) > c.capacity or sum(limits.values()) > c.capacity:
+                raise ValueError("Container over capacity")
+
     def world(self) -> World:
         version = CONVERSATION_VERSION if self.conversations else COGNITION_VERSION
+        rules_version = version if self.cognition else RULES_VERSION
+        if self.version == "m2a":
+            rules_version = M2A_VERSION
         return World(
             rooms={r.id: Room(**r.model_dump()) for r in self.rooms},
             inhabitants={a.id: Inhabitant(**a.model_dump()) for a in self.inhabitants},
             rules=Rules(**self.rules.model_dump()),
             cognition_version=version if self.cognition else None,
-            rules_version=version if self.cognition else RULES_VERSION,
+            rules_version=rules_version,
+            item_kinds={k.id: ItemKind(**k.model_dump()) for k in self.items},
+            containers={
+                c.id: Container(
+                    c.id,
+                    c.name,
+                    c.room,
+                    c.owner,
+                    c.capacity,
+                    dict(c.items),
+                    Restock(**c.restock.model_dump()) if c.restock else None,
+                )
+                for c in self.containers
+            },
+            households={h.id: Household(h.id, h.name, tuple(h.members)) for h in self.households},
         )

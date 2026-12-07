@@ -9,7 +9,13 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from jerba.domain.world import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
+from jerba.domain.world import (
+    COGNITION_VERSION,
+    CONVERSATION_VERSION,
+    M2A_VERSION,
+    RULES_VERSION,
+    World,
+)
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.observations import Observation
 from jerba.engine.ports import Provider
@@ -82,8 +88,10 @@ class Store:
         world = WORLD_ADAPTER.validate_json(row[0])
         if world.cognition_version not in (None, COGNITION_VERSION, CONVERSATION_VERSION):
             raise ValueError("Unsupported cognition version")
-        expected_rules = world.cognition_version or RULES_VERSION
-        if world.rules_version != expected_rules:
+        supported = {world.cognition_version or RULES_VERSION}
+        if world.cognition_version == CONVERSATION_VERSION:
+            supported.add(M2A_VERSION)
+        if world.rules_version not in supported:
             raise ValueError("Unsupported simulation rules version")
         if world.conversations and world.cognition_version != CONVERSATION_VERSION:
             raise ValueError("Conversations require supported rules")

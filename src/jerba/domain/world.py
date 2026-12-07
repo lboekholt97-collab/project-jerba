@@ -1,10 +1,15 @@
-"""M1a world types; no persistence, UI or provider dependencies."""
+"""World types; no persistence, UI or provider dependencies.
+
+M2a fields all default to values that reproduce M1 behaviour, so M1 checkpoints load and replay
+unchanged. M2a-only semantics are switched on by `rules_version == M2A_VERSION`, never by data.
+"""
 
 from dataclasses import dataclass, field
 
 RULES_VERSION = "m1a-1"
 COGNITION_VERSION = "m1b1-1"
 CONVERSATION_VERSION = "m1b2-1"
+M2A_VERSION = "m2a-1"
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,12 @@ class Rules:
     energy_per_tick: int = 1
     meal_relief: int = 35
     sleep_recovery: int = 55
+    # M2a rules (ADR 0007). Defaults are neutral for M1 worlds.
+    eat_min_hunger: int = 0
+    move_energy_extra: int = 0
+    inventory_limit: int = 5
+    take_ticks: int = 1
+    put_ticks: int = 1
 
 
 @dataclass
@@ -72,6 +83,7 @@ class Room:
     allowed: list[str]
     neighbors: list[str]
     food: int
+    travel: dict[str, int] = field(default_factory=dict)  # neighbor -> ticks; else move_ticks
 
 
 @dataclass
@@ -96,6 +108,42 @@ class Inhabitant:
     memories: list[Memory] = field(default_factory=list)
     goal: Goal | None = None
     conversation_cooldown: int = 0
+    inventory: dict[str, int] = field(default_factory=dict)  # item kind -> quantity > 0
+
+
+@dataclass(frozen=True)
+class ItemKind:
+    id: str
+    name: str
+    edible: bool = False
+    meal_relief: int = 0
+
+
+@dataclass(frozen=True)
+class Restock:
+    """Every `every_ticks` ticks each listed kind gains `amount`, capped at its limit."""
+
+    every_ticks: int
+    amount: int
+    limits: dict[str, int]
+
+
+@dataclass
+class Container:
+    id: str
+    name: str
+    room: str
+    owner: str | None  # None is public; otherwise an inhabitant or household ID
+    capacity: int
+    items: dict[str, int] = field(default_factory=dict)  # item kind -> quantity > 0
+    restock: Restock | None = None
+
+
+@dataclass(frozen=True)
+class Household:
+    id: str
+    name: str
+    members: tuple[str, ...]
 
 
 @dataclass
@@ -109,6 +157,9 @@ class World:
     rules_version: str = RULES_VERSION
     cognition_version: str | None = None
     conversations: dict[str, Conversation] = field(default_factory=dict)
+    item_kinds: dict[str, ItemKind] = field(default_factory=dict)
+    containers: dict[str, Container] = field(default_factory=dict)
+    households: dict[str, Household] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -123,6 +174,13 @@ class Event:
     claim: Claim | None = None
 
 
+def identities(world: World, actor: str) -> set[str]:
+    """The actor plus every household it belongs to: the IDs a permission may name."""
+    return {actor} | {h.id for h in world.households.values() if actor in h.members}
+
+
 def can_enter(world: World, actor: str, room: str) -> bool:
     destination = world.rooms.get(room)
-    return destination is not None and (destination.public or actor in destination.allowed)
+    return destination is not None and (
+        destination.public or bool(identities(world, actor) & set(destination.allowed))
+    )
