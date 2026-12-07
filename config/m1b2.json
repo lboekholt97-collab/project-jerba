@@ -1,0 +1,19 @@
+{
+  "fictional": true,
+  "cognition": true,
+  "conversations": true,
+  "rooms": [
+    {"id": "square", "name": "Publiek plein", "public": true,
+     "neighbors": ["mira_home", "sam_home"], "food": 12},
+    {"id": "mira_home", "name": "Mira's fictieve kamer", "allowed": ["mira"],
+     "neighbors": ["square"], "food": 8},
+    {"id": "sam_home", "name": "Sams fictieve kamer", "allowed": ["sam"],
+     "neighbors": ["square"], "food": 8}
+  ],
+  "inhabitants": [
+    {"id": "mira", "name": "Mira", "home": "mira_home", "room": "square",
+     "hunger": 20, "energy": 80, "private_note": "Fictief: Mira bewaart een blauw schrift."},
+    {"id": "sam", "name": "Sam", "home": "sam_home", "room": "square",
+     "hunger": 20, "energy": 80, "private_note": "Fictief: Sam bewaart een groene steen."}
+  ]
+}

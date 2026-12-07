@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from jerba.configuration import WorldConfig
-from jerba.domain import COGNITION_VERSION, RULES_VERSION, World
+from jerba.domain import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
 from jerba.mock_provider import Provider
 from jerba.observations import observe
 from jerba.simulation import Outcome, apply, prepare
@@ -77,11 +77,13 @@ class Store:
     def state(self) -> World:
         row = self.connection.execute("SELECT state FROM checkpoint WHERE id=1").fetchone()
         world = WORLD_ADAPTER.validate_json(row[0])
-        expected_rules = COGNITION_VERSION if world.cognition_version else RULES_VERSION
+        if world.cognition_version not in (None, COGNITION_VERSION, CONVERSATION_VERSION):
+            raise ValueError("Unsupported cognition version")
+        expected_rules = world.cognition_version or RULES_VERSION
         if world.rules_version != expected_rules:
             raise ValueError("Unsupported simulation rules version")
-        if world.cognition_version not in (None, COGNITION_VERSION):
-            raise ValueError("Unsupported cognition version")
+        if world.conversations and world.cognition_version != CONVERSATION_VERSION:
+            raise ValueError("Conversations require supported rules")
         return world
 
     def events(self) -> list[dict]:

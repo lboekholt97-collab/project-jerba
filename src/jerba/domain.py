@@ -4,6 +4,31 @@ from dataclasses import dataclass, field
 
 RULES_VERSION = "m1a-1"
 COGNITION_VERSION = "m1b1-1"
+CONVERSATION_VERSION = "m1b2-1"
+
+
+@dataclass(frozen=True)
+class Claim:
+    id: str
+    conversation_id: str
+    turn: int
+    speaker: str
+    recipients: tuple[str, ...]
+    tick: int
+    text: str
+
+
+@dataclass
+class Conversation:
+    id: str
+    action_id: str
+    participants: tuple[str, str]
+    room: str
+    deadline: int
+    status: str = "pending"
+    next_speaker: str | None = None
+    turns: int = 0
+    claims: list[Claim] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -14,6 +39,7 @@ class Memory:
     kind: str
     action: str
     room: str
+    claim: Claim | None = None
 
 
 @dataclass(frozen=True)
@@ -69,6 +95,7 @@ class Inhabitant:
     decisions: int = 0
     memories: list[Memory] = field(default_factory=list)
     goal: Goal | None = None
+    conversation_cooldown: int = 0
 
 
 @dataclass
@@ -81,6 +108,7 @@ class World:
     cursor: int = 0
     rules_version: str = RULES_VERSION
     cognition_version: str | None = None
+    conversations: dict[str, Conversation] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -91,6 +119,8 @@ class Event:
     kind: str
     action: str
     room: str
+    recipients: tuple[str, ...] | None = None
+    claim: Claim | None = None
 
 
 def can_enter(world: World, actor: str, room: str) -> bool:
