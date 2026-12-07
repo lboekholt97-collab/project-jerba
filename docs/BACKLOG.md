@@ -1,6 +1,23 @@
 # Prioritized backlog
 
-Current checkpoint: **M1 closed with recorded deviations** by the technical lead on 2026-12-07;
+Current increment: **M2a**, approved on 2026-12-07; see
+[ADR 0007](decisions/0007-phase-2-living-world.md) and [M2a guide](M2A.md). Implementation on
+feat/m2a is complete: item kinds, containers with owners, inventories, households granting room
+access, take/put/eat-from-inventory, eating threshold, per-edge travel times, extra energy for
+moving, deterministic restock, "leaving means away", invitations to someone briefly busy, routes
+through permitted rooms, a plain-language prompt summary, an inventory- and route-aware needs
+policy, and a replay-based report (offered vs chosen per action, food over time, hunger at eating,
+conversations per pair). M1 worlds and prompts are unchanged.
+Checks run by the agent on 2026-12-07: `ruff check .`, `ruff format --check .` and
+`git diff --check` pass; `pytest` 305 passed (241 existing, 64 new) with mocks and a fake HTTP
+transport, `--basetemp` outside the default temp folder and the pytest cache disabled
+(both fail on this machine's permissions).
+Real model: one agent smoke run of 20 decisions with `qwen3:8b` on a scratch database (0 failures,
+all accepted, prompt max 1034 tokens); it exposed a misleading summary for invitees, now fixed.
+Not yet done: the 20-minute rehearsal and the two-hour soak with restart (acceptance 5 and 6 in
+ADR 0007), to be run by the technical lead with the guide. No push, PR or merge is authorized.
+
+Previous checkpoint: **M1 closed with recorded deviations** by the technical lead on 2026-12-07;
 see [ADR 0006](decisions/0006-m1-closed-with-deviations.md). Infrastructure and performance are
 accepted. Not demonstrated with the real model, and carried into Phase 2 as requirements:
 a conversation (acceptance 2), restart as a soak step (3) and the two-hour soak (6).
@@ -120,7 +137,7 @@ See RUN_BENCHMARK.md.
 | M1-4 | 1 | Scheduler, goals, bounded conversation | Actors progress independently; durations, cooldowns, fairness and call budgets tested. |
 | M1-5 | 1 | Ollama adapter, CLI and degradation | Timeouts, malformed JSON, refusals and unavailable provider handled; pause/resume and unload available. |
 | M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
-| M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Approved 2026-12-07 (ADR 0007). Includes real-model conversation and two-hour soak with restart. |
+| M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Approved 2026-12-07 (ADR 0007); implemented on feat/m2a. Open: rehearsal and two-hour soak with restart. |
 | Later | 2+ | M2b time of day, leisure, social activities; M2c tiles; five inhabitants, visual world, economy, creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants

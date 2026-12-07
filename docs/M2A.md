@@ -1,0 +1,115 @@
+# M2a — voorwerpen, eigendom en huishoudens
+
+Goedgekeurd op 7 december 2026: [ADR 0007](decisions/0007-phase-2-living-world.md).
+Eerste snede van Phase 2. Alles draait lokaal: de mock zonder GPU, of Ollama op `127.0.0.1`.
+De wereld is fictief (`config/m2a.json`). Echte personen of hun eigenschappen staan er niet in.
+
+## Wat is er nieuw
+
+| Onderdeel | Gedrag |
+|---|---|
+| Wereld | 9 kamers: twee huizen (woonkamer, keuken, slaapkamer), plein, cafe, winkel. Reistijd per verbinding (1 tick binnen een huis, 2-3 ticks naar het plein) |
+| Inwoners | Mira en Sam vormen huishouden Noord. Lot woont alleen in huis Zuid. Alle drie fictief |
+| Voorwerpen | `brood`, `appel`, `soep` (eetbaar, met eigen verzadiging) en `schrift` (niet eetbaar). Hoeveelheden zijn gehele getallen |
+| Containers | Koelkasten, een lade, het winkelschap en de toonbank van het cafe. Eigenaar is een inwoner, een huishouden of publiek |
+| Toegang | Pakken en opbergen alleen bij eigen containers, die van je huishouden, of publieke. Zonder toegang zie je de container wel, de inhoud niet |
+| Acties | `take` en `put` (container, voorwerp, 1-3 stuks), `eat` (een eetbaar voorwerp uit je inventaris). Inventaris hoogstens 5 stuks |
+| Aanvoer | Het winkelschap krijgt elke 24 ticks 2 brood en 2 appels (tot 8 per soort). De toonbank krijgt elke 30 ticks 1 soep (tot 4) |
+| Regels uit ADR 0006 | Eten pas vanaf honger 30. Lopen kost 2 energie per tick, wachten 1. Wie vertrekt, is niet meer aanwezig en ziet onderweg niets. Uitnodigen kan ook bij iemand die kort bezig is met eten, pakken of opbergen |
+| Routes | Inwoners kennen de weg door kamers waar ze in mogen. Doelen mogen elke bekende kamer zijn, ook als die niet naast de huidige ligt |
+| Behoeftenbeleid | Urgente honger: eten wat je draagt, anders voedsel pakken uit een toegankelijke container hier. Urgente vermoeidheid: via de route naar huis, daar slapen |
+| Prompt | Bovenaan een samenvatting in gewone taal: wie er is en kan praten, wat je draagt, welke containers open zijn, en of je een uitnodiging moet beantwoorden |
+| Rapport | Per actie hoe vaak die mogelijk was en hoe vaak gekozen, voedsel over de tijd, honger bij eten, gesprekken per paar |
+
+M1-werelden (`config/m1a.json`, `m1b1.json`, `m1b2.json`) werken precies zoals voorheen. Een
+M1-database draait niet als M2a-wereld; begin voor M2a altijd met een nieuwe database.
+
+## Voorbereiding
+
+```powershell
+cd C:\project-jerba
+$env:UV_CACHE_DIR = "$PWD\.uv-cache"
+$env:PYTHONPATH = "$PWD\src"
+```
+
+Zet de pc op "nooit slapen", sluit zware programma's (bij de M1-soak zakte het vrije RAM tot 769 MB)
+en gebruik bij een laptop de lader.
+
+## Stap 0 — eerst met de mock (zonder GPU, een minuut)
+
+```powershell
+uv run python -m jerba.cli --db data/m2a/mock.sqlite3 --config config/m2a.json run --steps 300 --delay 0
+uv run python -m jerba.cli --db data/m2a/mock.sqlite3 report
+```
+
+Je ziet de inwoners pakken, eten, opbergen, lopen en praten. `status` toont wat iedereen draagt
+en wat er in elke container zit.
+
+## Stap 1 — repetitie met het model (ongeveer 20 minuten)
+
+```powershell
+uv run python -m jerba.cli --db data/m2a/rehearsal.sqlite3 --config config/m2a.json soak --minutes 20
+```
+
+Bekijk daarna het rapport (staat ook in `data\m2a\soak\<tijdstip>\`). Voor acceptatiepunt 5 kijken we naar:
+
+- **Gesprekken geaccepteerd**: minstens 1, met minstens 2 uitspraken in "uitspraken per paar".
+- **Voedsel (eenheden)**: het minimum blijft boven 0.
+- **Mogelijk/gekozen per actie**: laat zien of `invite` vaak kon en hoe vaak het model het koos.
+  Bij de M1-soak was dat 30/0.
+- **Honger bij eten**: "onder de drempel" moet 0 zijn; de engine dwingt dat af.
+
+Valt dit tegen, stop dan en laat het rapport zien. Dan passen we eerst iets aan voordat we twee uur
+gaan draaien.
+
+## Stap 2 — de twee-uurs soak met herstart
+
+Nieuwe database, met dezelfde configuratie:
+
+```powershell
+uv run python -m jerba.cli --db data/m2a/soak.sqlite3 --config config/m2a.json soak --minutes 120
+```
+
+**Herstartstap**: druk na 5 tot 10 minuten op Ctrl+C. Het rapport van dat eerste stuk wordt geschreven.
+Noteer de tick uit `status`, en start daarna hetzelfde commando opnieuw met `--minutes 110`. De run moet
+op dezelfde tick verdergaan. Het rapport aan het einde telt alle beslissingen van beide delen.
+
+Tijdens de run werken in een tweede terminal (zelfde `$env`-regels): `status`, `provider-status`,
+`pause` en `resume`, zoals bij M1c.
+
+Na de run:
+
+```powershell
+uv run python -m jerba.cli --db data/m2a/soak.sqlite3 report
+uv run python -m jerba.cli unload --model qwen3:8b
+```
+
+## Slagingscriteria (bevestigd in ADR 0007)
+
+1. De run duurt in totaal 120 minuten zonder crash of databasefout. De herstart is de enige onderbreking.
+2. Fouten zijn hoogstens 5% van de modelaanroepen; door de breaker overgeslagen hoogstens 5% van de beslissingen.
+3. Prompttokens in het laatste kwart liggen hoogstens 20% boven het eerste kwart.
+4. Het vrije systeem-RAM zakt niet onder 2 GB en het Ollama-geheugen groeit niet gestaag.
+5. De GPU-temperatuur blijft onder 80 °C.
+6. Na de herstart gaat de run verder op dezelfde tick, zonder dubbele acties of voorwerpen.
+7. Minstens één geaccepteerd gesprek met minstens twee uitspraken, en het voedsel raakt niet op.
+
+## Bevindingen van de agent vóór de repetitie
+
+- Een rooktest van 20 beslissingen met `qwen3:8b` (7 december 2026, wegwerpdatabase): 0 fouten, alle
+  20 voorstellen geaccepteerd. Ollama accepteert het nieuwe schema. Het model koos `take` (7 keer),
+  `move` (10), `eat` (2, bij honger 31) en `invite` (1). Prompt maximaal 1034 tokens. Eerste aanroep
+  6,8 s (model laden), daarna p50 0,57 s.
+- In die rooktest liep de uitgenodigde weg, omdat de samenvatting "not your turn" zei. Dat is
+  gerepareerd: de samenvatting zegt nu wie wie uitnodigde en dat je kunt accepteren of weigeren.
+- Sam leegde de koelkast van het huishouden in een paar stappen. Dat is toegestaan (eigen huishouden,
+  inventaris hoogstens 5) en is gedrag om in de repetitie te volgen, geen fout.
+
+## Wat dit niet bewijst
+
+Twintig beslissingen zeggen niets over twee uur. Of de gesprekken inhoudelijk goed zijn, moet een
+mens beoordelen in `status` en het rapport. Drie fictieve inwoners zeggen niets over vijf echte
+profielen.
+
+Vereiste checks voor de code: `uv run ruff check .`, `uv run ruff format --check .`,
+`uv run pytest` en `git diff --check`.

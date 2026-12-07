@@ -210,3 +210,29 @@ Eén agent, branch `feat/m2a` vanaf `main`. Geen push, PR of merge zonder aparte
 De karakterbladen in `config/*.jpg` zijn referenties voor uiterlijk (Phase 3, sprites) en
 profielen (Phase 4, vijf inwoners). Ze bevatten profielinformatie van echte mensen en staan sinds
 commit `3734d58` in Git. De lead koos ze voorlopig te laten staan; hun plek is een open punt.
+
+## Aanvulling na implementatie van M2a (2026-12-07)
+
+Geïmplementeerd op `feat/m2a`; zie [M2A.md](../M2A.md). Afwijkingen en aanvullingen ten opzichte van
+het voorstel, geen van alle buiten de scope van M2a:
+
+- **Versie en M1-compatibiliteit.** Een configuratie met `"version": "m2a"` krijgt regelversie `m2a-1`.
+  Nieuwe velden hebben standaardwaarden die precies het M1-gedrag geven. Nieuw gedrag (onderweg,
+  uitnodigen bij kort bezig, eten uit de inventaris) geldt alleen bij `m2a-1`. Alle M1-tests slagen
+  ongewijzigd en M1-prompts zijn byte-voor-byte gelijk.
+- **Routes (toegevoegd).** Met huizen van meerdere kamers ligt "thuis" niet meer naast het plein.
+  Zonder routes liepen de mock en het behoeftenbeleid vast (energie 0). Inwoners kennen nu de kortste
+  weg door kamers waar ze in mogen (`domain/routes.py`), en doelen mogen elke bekende kamer zijn.
+  Een route gaat nooit door een kamer zonder toegang, dus dit onthult niets nieuws.
+- **`people` (aanvulling).** Anderen in de kamer staan als ID en naam samen; `present` en `food` zijn
+  daarom uit de M2a-prompt gehaald.
+- **Schema per voorwerp.** `take` en `put` krijgen een branch per voorwerp, zodat het maximale aantal
+  klopt. Een test die tijdens een mockrun elke aangeboden branch tegen de engine controleert, vond
+  dat een gedeeld maximum `put` met meer stuks aanbood dan iemand had.
+- **Rapport via replay.** Het rapport speelt de opgeslagen beslissingen opnieuw af in plaats van extra
+  opslag te gebruiken. Op de M1-soakdatabase geeft het exact de handmatige analyse uit ADR 0006
+  (`invite` 30 keer mogelijk, 0 keer gekozen).
+- **Aanvoer zonder events.** Aanvoer verandert alleen de containerinhoud in het checkpoint. Er komt
+  geen event bij, want elk event moet bij een beslissing horen.
+- **Rooktest.** 20 beslissingen met `qwen3:8b`: 0 fouten, alle voorstellen geaccepteerd. Het liet
+  zien dat een uitgenodigde wegliep omdat de samenvatting "not your turn" zei; dat is gerepareerd.

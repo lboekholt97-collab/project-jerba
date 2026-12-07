@@ -2,15 +2,19 @@
 
 Current checkpoint: [approved architecture and M1a](docs/PHASE_0_DECISION.md).
 
-Current increment: [M1c local inference and soak](docs/M1C.md) with a local Ollama model.
-M1a, [M1b.1 memory and goals](docs/M1B1.md) and [M1b.2 conversations](docs/M1B2.md) are merged.
+Current increment: [M2a items, ownership and households](docs/M2A.md), the first slice of
+Phase 2 ([ADR 0007](docs/decisions/0007-phase-2-living-world.md)). M1 (M1a, M1b.1, M1b.2 and
+[M1c local inference](docs/M1C.md)) is merged and closed with recorded deviations
+([ADR 0006](docs/decisions/0006-m1-closed-with-deviations.md)).
 
 M1a demo and rules: [persistent mock terminal simulation](docs/M1A.md).
 
 A local-first autonomous social simulation. M1a implements fictional inhabitants using a
 deterministic mock, private observations, finite resources and atomic SQLite persistence.
 Bounded private memories, short goals and conversations use the deterministic mock.
-M1c adds an optional local Ollama provider; later phases remain outside this implementation.
+M1c adds an optional local Ollama provider. M2a adds items, containers, ownership, households,
+food supply and travel times in a fictional town (`config/m2a.json`); later slices and phases
+remain outside this implementation.
 
 - [Original project plan](PROJECT_PLAN.md)
 - [Phase 0 assessment and proposed architecture](docs/PHASE_0.md)
