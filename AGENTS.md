@@ -2,7 +2,7 @@
 
 ## Scope and authority
 - Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
-- M1 (M1a, M1b.1, M1b.2, M1c) is merged and was closed with recorded deviations on 2026-12-07; see docs/decisions/0006-m1-closed-with-deviations.md. Current scope is M2a (items, inventories, ownership, households, food supply, ADR 0006 rules), approved on 2026-12-07 in docs/decisions/0007-phase-2-living-world.md, on branch feat/m2a. M2b, M2c and later phases require separate approval.
+- M1 (M1a, M1b.1, M1b.2, M1c) is merged and was closed with recorded deviations on 2026-12-07; see docs/decisions/0006-m1-closed-with-deviations.md. Current scope is M2a (items, inventories, ownership, households, food supply, ADR 0006 rules), approved on 2026-12-07 in docs/decisions/0007-phase-2-living-world.md, on branch feat/m2a. M2b, M2c and later phases require separate approval. Next steps for the following agent are in docs/HANDOFF.md.
 - The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
 - Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
 - Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.
