@@ -1,6 +1,23 @@
 # Prioritized backlog
 
-Current increment: **M1c**, authorized on 2026-12-07; see
+Current checkpoint: **M1 closed with recorded deviations** by the technical lead on 2026-12-07;
+see [ADR 0006](decisions/0006-m1-closed-with-deviations.md). Infrastructure and performance are
+accepted. Not demonstrated with the real model, and carried into Phase 2 as requirements:
+a conversation (acceptance 2), restart as a soak step (3) and the two-hour soak (6).
+Agent analysis by replaying the 874 recorded soak decisions (replay reproduced tick 915,
+needs, locations and all 1780 events exactly): food ran out at tick 226 of 915 (15 of 24 model
+`eat` choices at hunger 0); `invite` was offered in 30 of 830 model decisions because the other
+inhabitant was usually mid-`move`; when offered, the model chose `move` 27 times and `eat` 3 times.
+Next: [ADR 0007](decisions/0007-phase-2-living-world.md) splits Phase 2 into M2a, M2b, M2c; M2a
+(items, inventories, ownership, households, food supply, the ADR 0006 rules) was approved
+by the technical lead on 2026-12-07 for implementation on feat/m2a. M2b and M2c are not authorized.
+Soak criteria for the M2a gate were confirmed with ADR 0007. Still open: RAM/disk margin (P0 in
+PHASE_0_DECISION) and cleanup
+(remote branch `feat/m1c`, `gh` install, temp pytest folder, old test databases in `data/m1c`).
+
+Previous M1c checkpoint:
+
+M1c was the increment, authorized on 2026-12-07; see
 [ADR 0004](decisions/0004-m1c-local-inference.md) and [M1c guide](M1C.md).
 Implements the local Ollama provider (M1-5), reason-coded fallbacks, circuit breaker,
 token budget, pause/resume/unload and the timed soak tooling (M1-6).
@@ -102,8 +119,9 @@ See RUN_BENCHMARK.md.
 | M1-3 | 1 | Private observations and memories | Forbidden rooms, resource details and memories absent from unauthorized inputs; fake private sentinel test. |
 | M1-4 | 1 | Scheduler, goals, bounded conversation | Actors progress independently; durations, cooldowns, fairness and call budgets tested. |
 | M1-5 | 1 | Ollama adapter, CLI and degradation | Timeouts, malformed JSON, refusals and unavailable provider handled; pause/resume and unload available. |
-| M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. |
-| Later | 2+ | Five inhabitants, spatial detail, visual world, economy, creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
+| M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
+| M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Approved 2026-12-07 (ADR 0007). Includes real-model conversation and two-hour soak with restart. |
+| Later | 2+ | M2b time of day, leisure, social activities; M2c tiles; five inhabitants, visual world, economy, creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants
 
@@ -118,6 +136,9 @@ Acceptance:
 5. Invalid JSON, illegal actions, provider timeout and unavailable Ollama produce bounded fallback and recovery without manual intervention or an unbounded queue.
 6. A two-hour wall-time local-model soak completes without crashes; fallback <=5%, no unbounded conversations, measured inference budget honored. Report latency, memory, call count and repetition. This is an early gate, not evidence of 24-hour reliability.
 7. Normal checks pass without a GPU, network, or Ollama. Real-model evaluations are explicitly selected.
+
+Outcome: the technical lead closed M1 on 2026-12-07 with items 2, 3, 5, 6 and 7 only partly met
+(ADR 0006). Items 2, 3 and 6 move to the Phase 2 acceptance in ADR 0007.
 
 M1a implements the mock-provider tick/action/SQLite restart slice and isolated observations.
 M1b.1 adds memory and goals. M1b.2 conversations are approved under ADR 0003;

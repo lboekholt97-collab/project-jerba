@@ -150,6 +150,12 @@ Open punten: de 2-uurs run is niet gedaan, dus een traag geheugenlek of zeldzame
 sluiten. Het gedrag is zwak: 82% van de acties is `move` en er waren geen uitnodigingen of uitspraken.
 De criteria waren voorstellen van de agent en zijn niet expliciet door de lead bevestigd.
 
+Vervolg: een analyse van de opgenomen beslissingen liet zien dat het voedsel op tick 226 op was en
+dat uitnodigen maar bij 30 van de 830 aanroepen mogelijk was. De technische lead sloot M1 daarna af
+met vastgelegde afwijkingen; de open punten gaan naar Phase 2. Zie
+[ADR 0006](decisions/0006-m1-closed-with-deviations.md) en
+[ADR 0007](decisions/0007-phase-2-living-world.md).
+
 ## Beperkingen
 
 - De sampler gebruikt `tasklist` en `nvidia-smi` en werkt alleen op Windows met een NVIDIA-kaart;
