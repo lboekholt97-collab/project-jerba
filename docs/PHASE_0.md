@@ -1,6 +1,18 @@
 # Phase 0 assessment
 
-Date: 2026-12-07. Status: proposal; setup and real-model benchmark outstanding.
+Current approved architecture and M1a scope: [Phase 0 decision](PHASE_0_DECISION.md).
+The sections below preserve the original assessment. The starter, expanded, hybrid, and seeded
+dialogue evaluations have since been run by the technical lead. Architecture and M1a were approved
+on 2026-12-07 with the documented evidence limits; RAM and long-term stability remain unmeasured.
+
+Date: 2026-12-07. Historical assessment follows; current authorization is architecture and M1a only.
+
+Progress update: Git is connected to the supplied remote; Python 3.14.10 and uv are working.
+Ollama 0.40.21 has Qwen3 4B installed. Two initial smoke requests succeeded (68.4 seconds cold,
+0.42 seconds warm); these are not benchmark results. A ten-case starter harness, dependency lock,
+and mock tests are ready. See RUN_BENCHMARK.md. The user will run the first benchmark; the full
+50-case evaluation and acceptance gate remain outstanding. The environment findings below are
+the original inspection record.
 
 ## Evidence and environment
 
