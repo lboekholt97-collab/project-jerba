@@ -5,7 +5,15 @@ from dataclasses import dataclass
 from jerba.domain import items, routes
 from jerba.domain.cognition import retrieve
 from jerba.domain.conversations import current, invite_allowed
-from jerba.domain.world import CONVERSATION_VERSION, Claim, Goal, Memory, World, can_enter
+from jerba.domain.world import (
+    CONVERSATION_VERSION,
+    Claim,
+    Goal,
+    Inhabitant,
+    Memory,
+    World,
+    can_enter,
+)
 
 
 @dataclass(frozen=True)
@@ -67,6 +75,12 @@ class Observation:
     routes: tuple[tuple[str, str], ...] = ()  # M2a: (known room, neighbor to move to first)
 
 
+def present(world: World, viewer: Inhabitant, other: Inhabitant) -> bool:
+    """Same room; in M2a someone who has set off is on the way and no longer here."""
+    leaving = other.activity is not None and other.activity.kind == "move"
+    return other.room == viewer.room and (other is viewer or not (leaving and items.enabled(world)))
+
+
 def item_views(world: World, held: dict[str, int]) -> tuple[ItemView, ...]:
     return tuple(ItemView(k, n, world.item_kinds[k].edible) for k, n in sorted(held.items()))
 
@@ -104,7 +118,7 @@ def observe(world: World, actor_id: str) -> Observation:
         room.food,
         actor.private_note,
         tuple(sorted(r for r in room.neighbors if can_enter(world, actor_id, r))),
-        tuple(sorted(a.name for a in world.inhabitants.values() if a.room == actor.room)),
+        tuple(sorted(a.name for a in world.inhabitants.values() if present(world, actor, a))),
         world.cognition_version is not None,
         actor.goal,
         retrieve(world, actor_id) if world.cognition_version else (),

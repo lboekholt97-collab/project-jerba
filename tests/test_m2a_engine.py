@@ -267,3 +267,54 @@ with Store(Path(sys.argv[1])) as store:
         world = store.state()
         assert world.containers["noord_koelkast"].items["brood"] == 1
         assert world.inhabitants["sam"].inventory == {"brood": 2}
+
+
+def test_someone_leaving_is_not_present_and_witnesses_nothing(config):
+    world = config.world()
+    act(world, "mira", "move", target="cafe")
+    assert "Mira" not in observe(world, "lot").present
+    act(world, "lot", "wait")
+    assert not any(m.actor == "lot" for m in world.inhabitants["mira"].memories)
+    m1 = WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    old = m1.world()
+    act(old, "mira", "move", target="mira_home")
+    assert "Mira" in observe(old, "sam").present  # M1 semantics are unchanged
+
+
+def test_invitation_reaches_someone_briefly_busy_and_stays_open(config):
+    world = config.world()
+    world.inhabitants["mira"].hunger = 40
+    assert act(world, "mira", "eat", item="appel")[0].accepted
+    assert observe(world, "lot").invitees == ("mira",)
+    outcome, _ = act(world, "lot", "invite", target="mira")
+    assert outcome.accepted
+    act(world, "sam", "wait")
+    world.inhabitants["sam"].activity.end_tick = 99
+    world.inhabitants["lot"].activity.end_tick = 3
+    prepare(world)  # mira finishes eating; the invitation is still pending
+    (conversation,) = world.conversations.values()
+    assert conversation.status == "pending"
+    assert act(world, "mira", "accept", conversation_id=conversation.id)[0].accepted
+
+
+@pytest.mark.parametrize("busy", ["move", "sleep"])
+def test_no_invitation_to_someone_leaving_or_asleep(config, busy):
+    world = config.world()
+    if busy == "move":
+        act(world, "mira", "move", target="cafe")
+    else:
+        world.inhabitants["mira"].room = world.inhabitants["lot"].room = "noord_slaapkamer"
+        world.households["noord"] = type(world.households["noord"])(
+            "noord", "Noord", ("mira", "sam", "lot")
+        )
+        act(world, "mira", "sleep")
+    assert "mira" not in observe(world, "lot").invitees
+    assert not act(world, "lot", "invite", target="mira")[0].accepted
+
+
+def test_m1_still_refuses_invitations_to_someone_eating():
+    world = WorldConfig.model_validate_json(
+        Path("config/m1b2.json").read_text(encoding="utf-8")
+    ).world()
+    act(world, "mira", "eat")
+    assert not act(world, "sam", "invite", target="mira")[0].accepted

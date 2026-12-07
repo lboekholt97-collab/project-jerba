@@ -30,8 +30,11 @@ def remember(world: World, event: Event) -> None:
         if actor.id != event.actor:
             if private or actor.room != event.room or not can_enter(world, actor.id, event.room):
                 continue
-            # Sleeping inhabitants do not witness other people's activity.
+            # Sleeping inhabitants do not witness other people's activity, and in M2a
+            # neither does someone already on the way out (they have left the room).
             if actor.activity and actor.activity.kind == "sleep":
+                continue
+            if items.enabled(world) and actor.activity and actor.activity.kind == "move":
                 continue
         if all(m.event_id != memory.event_id for m in actor.memories):
             actor.memories.append(memory)

@@ -2,6 +2,7 @@
 
 import unicodedata
 
+from jerba.domain import items
 from jerba.domain.cognition import remember
 from jerba.domain.world import CONVERSATION_VERSION, Claim, Conversation, Event, World, can_enter
 
@@ -12,6 +13,8 @@ CONTEXT_LIMIT = 4
 INVITATION_TICKS = 4
 CONVERSATION_TICKS = 16
 COOLDOWN_TICKS = 8
+# M2a: someone briefly busy can still be invited and keeps a pending invitation open.
+BRIEF_ACTIONS = frozenset({"eat", "take", "put"})
 
 
 def current(world: World, actor: str) -> Conversation | None:
@@ -20,10 +23,11 @@ def current(world: World, actor: str) -> Conversation | None:
 
 def available(world: World, actor: str, room: str) -> bool:
     inhabitant = world.inhabitants[actor]
+    free = SOCIAL_ACTIONS | {"wait"} | (BRIEF_ACTIONS if items.enabled(world) else frozenset())
     return (
         inhabitant.room == room
         and can_enter(world, actor, room)
-        and (inhabitant.activity is None or inhabitant.activity.kind in SOCIAL_ACTIONS | {"wait"})
+        and (inhabitant.activity is None or inhabitant.activity.kind in free)
     )
 
 
