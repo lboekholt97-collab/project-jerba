@@ -1,13 +1,37 @@
 # Project Jerba
 
-A local-first autonomous social simulation. Current status: Phase 0 assessment; no application exists yet.
+Current checkpoint: [approved architecture and M1a](docs/PHASE_0_DECISION.md).
+
+M1a demo and rules: [persistent mock terminal simulation](docs/M1A.md).
+
+A local-first autonomous social simulation. M1a implements fictional inhabitants using a
+deterministic mock, private observations, finite resources and atomic SQLite persistence.
+Real inference, cognition and later phases are not part of this implementation.
 
 - [Original project plan](PROJECT_PLAN.md)
 - [Phase 0 assessment and proposed architecture](docs/PHASE_0.md)
 - [Prioritized backlog and milestone acceptance](docs/BACKLOG.md)
-- [Proposed decisions requiring approval](docs/decisions/0001-phase-0-proposal.md)
+- [Architecture approval and scope](docs/decisions/0001-phase-0-proposal.md)
 - [Development instructions](AGENTS.md)
 
 PROJECT_PLAN.md is a byte-for-byte copy of the supplied project-jerba.txt; the original is preserved. Later scoped decisions supplement the vision rather than silently rewriting it.
 
-No install or run commands are available yet. Git initialization, tooling setup, local benchmarks, and architecture approval remain outstanding.
+The Phase 0 starter benchmark is ready. With Ollama running:
+
+```powershell
+uv run python src/jerba/benchmark.py
+```
+
+See [the run guide](docs/RUN_BENCHMARK.md) for what happens, how to read results, and how to run tests.
+The Phase 0 experiments remain separate from the simulation engine and reproducible with their
+existing commands. See [goals and conversations](docs/BEHAVIOR_EVALUATION.md) for those experiments.
+
+Run M1a without Ollama or a GPU from the repository root. The source package is not installed;
+set its path before invoking the module:
+
+```powershell
+$env:PYTHONPATH = "$PWD\src"
+$env:UV_CACHE_DIR = "$PWD\.uv-cache"
+uv run python -m jerba.cli run --steps 40
+uv run python -m jerba.cli status
+```

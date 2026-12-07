@@ -1,6 +1,31 @@
 # Prioritized backlog
 
-Status: planning only; no application or benchmark harness implemented.
+Current decision checkpoint: PHASE_0_DECISION.md and ADR 0001. The technical lead approved
+the architecture and M1a on 2026-12-07, accepting the recorded evidence limits. M1a is implemented
+on feat/m1a: deterministic mock, configurable inhabitants, private observations, atomic SQLite
+checkpoints/events and terminal stop/resume. See M1A.md for rules, verification and demo commands.
+The product owner confirmed the M1a demo works on 2026-12-07 and requested a push and PR to main.
+M1b cognition,
+M1c model integration/soak and later phases require separate approval.
+
+M1a covers M1-1, M1-2, the observation portion of M1-3, activity scheduling from M1-4,
+and mock terminal control from M1-5. Memories, goals, conversations and real inference remain open.
+Formal RAM and long-term stability measurements remain open for M1c; Task Manager observation
+is practical confirmation only. P0-1 and P0-6 approval recording is complete.
+
+Historical Phase 0 progress (superseded by the checkpoint above):
+
+Status: Phase 0 starter benchmark implemented; no simulation application. Python/uv/Pydantic benchmark
+scope authorized on 2026-12-07. Toolchain and Git setup completed; starter harness mock checks pass.
+User-run starter comparisons completed; 8B selected all ten preferred actions with prompt v2.
+Expanded model-only run completed: 96% legal, 78% preferred. Hybrid run: 100% legal,
+90% preferred overall (16 rule choices, 34 model choices), sampled peak 57.94 C.
+First goal/dialogue run completed: four allowed goals, a declined invitation, and a private-information
+scene ending before the second speaker replied. Agent review: BEHAVIOR_REVIEW_01.md; product-owner
+acceptance pending. Next evaluation targets refusal response and intentional disclosure with seeded
+transcripts, rather than repeating the same under-exercised scenes.
+P0-5 acceptance, RAM measurement and broader behavioral evaluation remain outstanding.
+See RUN_BENCHMARK.md.
 
 | Order | Phase | Work | Acceptance / dependency |
 |---|---|---|---|
@@ -20,7 +45,7 @@ Status: planning only; no application or benchmark harness implemented.
 
 ## First small implementation milestone: M1, two persistent inhabitants
 
-Propose two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
+Full M1 contract below remains a roadmap, not authorization beyond M1a. Use two explicitly fictional profiles initially; real names/traits require a product-owner choice. Two private rooms and one shared room, finite food, hunger/energy/leisure needs, short goals, six action types, and bounded co-located dialogue. Shared provider, separate memories. Terminal status/event view and explicit pause/resume. No web, wallets, crafting or graphics.
 
 Acceptance:
 
@@ -32,4 +57,5 @@ Acceptance:
 6. A two-hour wall-time local-model soak completes without crashes; fallback <=5%, no unbounded conversations, measured inference budget honored. Report latency, memory, call count and repetition. This is an early gate, not evidence of 24-hour reliability.
 7. Normal checks pass without a GPU, network, or Ollama. Real-model evaluations are explicitly selected.
 
-The first implementation slice within M1 is a mock-provider tick/action/SQLite restart test, followed by isolated observations, then real inference. This prevents model variability from hiding persistence defects.
+M1a implements the mock-provider tick/action/SQLite restart slice and isolated observations.
+M1b cognition and M1c real inference follow only after separate authorization.

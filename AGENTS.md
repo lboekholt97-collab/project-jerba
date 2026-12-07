@@ -2,7 +2,7 @@
 
 ## Scope and authority
 - Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
-- Current scope is Phase 0. Do not start the simulation implementation until the technical lead approves the proposed decisions and milestone.
+- Current scope is M1a only, approved by the technical lead on 2026-12-07. See docs/decisions/0001-phase-0-proposal.md. M1b, M1c and later phases require separate approval.
 - The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
 - Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
 - Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.
@@ -17,7 +17,7 @@
 - Persist time, scheduled activity, state changes, and corresponding events atomically. Use stable action IDs to prevent duplicate effects.
 - Deterministic replay means identical initial state, rules/configuration, random state, and recorded external decisions. A model seed alone does not ensure replay.
 
-## Proposed coding conventions (activate with approved stack)
+## Approved coding conventions
 - Python src/jerba package; typed public interfaces; small modules named for responsibilities.
 - Use Pydantic at input boundaries; simple Python domain types for rules. No orchestration framework without demonstrated need.
 - Use integer simulation ticks and integer resource quantities; money uses integer minor units when introduced.
