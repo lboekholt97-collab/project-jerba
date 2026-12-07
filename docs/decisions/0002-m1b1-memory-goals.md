@@ -8,6 +8,11 @@ Authorization covers bounded private episodic memory, retrieval and short persis
 the mock provider. No conversations (M1b.2), real inference (M1c), publication or merge included.
 The earlier push/PR authorization applied to M1a delivery, not a standing instruction to push.
 
+Delivery follow-up, 2026-12-07: the technical lead explicitly authorized opening the M1b.1 PR,
+approving it where GitHub permits, and merging it into main. This supersedes the earlier delivery
+restriction for M1b.1 only. The next suggested increment is M1b.2 bounded mock conversations;
+its concrete implementation contract remains to be established in the next chat.
+
 Implementation choices within that scope:
 
 - Engine-generated, structured memories reference actual event IDs. Witnesses are determined at
