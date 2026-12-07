@@ -2,7 +2,7 @@
 
 ## Scope and authority
 - Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
-- Current scope is M1b.2 (bounded conversations with mocks), approved on 2026-12-07. See docs/decisions/0003-m1b2-bounded-conversations.md. M1a and M1b.1 are merged; M1c and later phases require separate approval.
+- Current scope is M1c (local Ollama inference, failure handling, budgets, soak), approved on 2026-12-07. See docs/decisions/0004-m1c-local-inference.md. M1a and M1b.1 are merged; M1b.2 is complete on feat/m1b2 but not merged. Later phases require separate approval.
 - The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
 - Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
 - Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.
@@ -19,6 +19,7 @@
 
 ## Approved coding conventions
 - Python src/jerba package; typed public interfaces; small modules named for responsibilities.
+- Layers (ADR 0005): domain (pure) <- engine <- adapters <- cli; tools is standalone. Dependencies point inward only; tests/test_architecture.py enforces it, so classify any new package there.
 - Use Pydantic at input boundaries; simple Python domain types for rules. No orchestration framework without demonstrated need.
 - Use integer simulation ticks and integer resource quantities; money uses integer minor units when introduced.
 - UTF-8 files, LF line endings, snake_case Python names. Explain non-obvious invariants rather than narrating code.

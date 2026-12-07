@@ -6,12 +6,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from jerba.configuration import WorldConfig
-from jerba.domain import can_enter
-from jerba.mock_provider import MockProvider
-from jerba.observations import observe
-from jerba.persistence import Store
-from jerba.simulation import Action, apply, legal, prepare
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.sqlite.store import Store
+from jerba.domain.world import can_enter
+from jerba.engine.actions import Action
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import observe
+from jerba.engine.simulation import apply, legal, prepare
 
 
 @pytest.fixture

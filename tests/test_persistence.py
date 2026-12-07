@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from jerba.configuration import WorldConfig
-from jerba.mock_provider import MockProvider
-from jerba.persistence import Store
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.sqlite.store import Store
+from jerba.engine.configuration import WorldConfig
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def test_hard_process_exit_then_retry_does_not_duplicate_consumption(config, tmp
     script = """
 import os, sys
 from pathlib import Path
-from jerba.persistence import Store
+from jerba.adapters.sqlite.store import Store
 def crash(point):
     if point == sys.argv[2]:
         os._exit(73)
@@ -129,7 +129,7 @@ def test_newer_rules_are_not_silently_run(config, tmp_path):
 
 
 def test_cli_status_stop_and_resume(config, tmp_path, capsys, monkeypatch):
-    from jerba.cli import main
+    from jerba.cli.app import main
 
     path = tmp_path / "cli.db"
     args = ["--db", str(path)]
@@ -145,12 +145,12 @@ def test_cli_status_stop_and_resume(config, tmp_path, capsys, monkeypatch):
     def stop(_):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr("jerba.cli.time.sleep", stop)
+    monkeypatch.setattr("jerba.cli.app.time.sleep", stop)
     assert main(args + ["run", "--steps", "100", "--delay", "0"]) == 0
     assert "Gestopt" in capsys.readouterr().out
     with Store(path) as store:
         assert store.state().decisions == 4
-    monkeypatch.setattr("jerba.cli.time.sleep", lambda _: None)
+    monkeypatch.setattr("jerba.cli.app.time.sleep", lambda _: None)
     main(args + ["run", "--steps", "2", "--delay", "0"])
     with Store(path) as store:
         assert store.state().decisions == 6

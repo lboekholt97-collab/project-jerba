@@ -63,17 +63,17 @@ en opgenomen voorstellen; nieuwe modelgeneraties zijn later geen deterministisch
 
 ## Grenzen en opslag
 
-- `domain.py`: gewone Python-wereldtypen; `configuration.py`: strikte Pydantic-configuratiegrens.
-- `simulation.py`: scheduler en validatie van schema, toegang, voorraad en actievoorwaarden.
-- `observations.py`: expliciete projectie van eigen gegevens, huidige ruimte, zichtbare aanwezigen
+- `domain/world.py`: gewone Python-wereldtypen; `engine/configuration.py`: strikte Pydantic-configuratiegrens.
+- `engine/simulation.py` (acties in `engine/actions.py`): scheduler en validatie van schema, toegang, voorraad en actievoorwaarden.
+- `engine/observations.py`: expliciete projectie van eigen gegevens, huidige ruimte, zichtbare aanwezigen
   en toegestane aangrenzende bestemmingen. Geen globale staat, remote voorraden, andere privénotities
   of adminlog. Er is nog geen event-/geheugenretrieval.
-- `mock_provider.py`: één gedeeld, stateless mockobject met afzonderlijke immutable observaties.
+- `adapters/providers/mock.py`: één gedeeld, stateless mockobject met afzonderlijke immutable observaties.
   Geen host-/internettools. Eén voorstel per kans, maximaal 4096 tekens, geen retries.
   Ongeldige output of providerexception geeft een algemene afwijzing en een wachtactie.
   Echte providerdeadlines/circuit breakers horen bij M1c; een willekeurig blokkerende provider
   wordt in M1a niet als ondersteunde runtime aangeboden.
-- `persistence.py`: `BEGIN IMMEDIATE`, foreign keys en `synchronous=FULL`. Checkpoint inclusief klok,
+- `adapters/sqlite/store.py`: `BEGIN IMMEDIATE`, foreign keys en `synchronous=FULL`. Checkpoint inclusief klok,
   cursor, behoeften, regels en activiteiten; beslissing plus bijbehorende events in dezelfde commit.
   SQL-migratie `migrations/001_initial.sql` gebruikt `user_version`; onbekende schema-/regelsversies
   worden geweigerd. SQLite serialiseert schrijvers; bedoeld gebruik is één terminalproces per wereld.

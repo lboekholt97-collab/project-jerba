@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from jerba.domain import Event, Goal, Memory, World, can_enter
+from jerba.domain.world import Event, Goal, Memory, World, can_enter
 
 MEMORY_LIMIT = 32
 RETRIEVAL_LIMIT = 5

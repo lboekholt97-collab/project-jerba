@@ -8,13 +8,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from jerba import conversations as chat
-from jerba.configuration import WorldConfig
-from jerba.domain import Activity, Inhabitant
-from jerba.mock_provider import MockProvider
-from jerba.observations import observe
-from jerba.persistence import Store
-from jerba.simulation import apply, prepare
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.sqlite.store import Store
+from jerba.domain import conversations as chat
+from jerba.domain.world import Activity, Inhabitant
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import observe
+from jerba.engine.simulation import apply, prepare
 
 
 @pytest.fixture
@@ -304,7 +304,7 @@ def test_process_exit_during_claim_never_duplicates_delivery(config, tmp_path, b
     script = """
 import os, sys
 from pathlib import Path
-from jerba.persistence import Store
+from jerba.adapters.sqlite.store import Store
 def crash(point):
     if point == sys.argv[2]:
         os._exit(73)
@@ -383,7 +383,7 @@ def test_waiting_recipient_can_receive_invitation_without_activity_interruption(
 
 
 def test_cli_shows_claim_provenance_without_modifying_database(config, tmp_path, capsys):
-    from jerba.cli import main
+    from jerba.cli.app import main
 
     path = tmp_path / "cli.db"
     with Store(path, config) as store:

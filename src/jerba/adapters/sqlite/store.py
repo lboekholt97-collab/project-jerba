@@ -4,15 +4,18 @@ import json
 import sqlite3
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from jerba.configuration import WorldConfig
-from jerba.domain import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
-from jerba.mock_provider import Provider
-from jerba.observations import observe
-from jerba.simulation import Outcome, apply, prepare
+from jerba.domain.world import COGNITION_VERSION, CONVERSATION_VERSION, RULES_VERSION, World
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import Observation
+from jerba.engine.ports import Provider
+from jerba.engine.provider_guard import BreakerState
+from jerba.engine.simulation import Outcome, apply, prepare
+from jerba.engine.turn import Needs, Proposal, bounded, breaker_after, consult, telemetry
 
 FaultHook = Callable[[str], None]
 WORLD_ADAPTER = TypeAdapter(World)
@@ -100,8 +103,15 @@ class Store:
             )
         )
 
-    def step(self, provider: Provider, *, fault: FaultHook | None = None) -> Outcome:
-        return self._transition(provider=provider, fault=fault)
+    def step(
+        self,
+        provider: Provider,
+        *,
+        needs: Callable[[Observation], str | None] | None = None,
+        fault: FaultHook | None = None,
+    ) -> Outcome:
+        """One decision. `needs` is an opt-in rule hook that may answer before the provider."""
+        return self._transition(proposal=self._consult(provider, needs), fault=fault)
 
     def submit(
         self, action_id: str, actor: str, proposal: str, *, fault: FaultHook | None = None
@@ -111,10 +121,18 @@ class Store:
             raise ValueError("Invalid action ID")
         return self._transition(request=(action_id, actor, proposal), fault=fault)
 
+    def _consult(self, provider: Provider, needs: Needs | None = None) -> Proposal:
+        """Ask without holding the write lock: inference may take many seconds.
+
+        The answer only counts if the committed state is unchanged when the write transaction
+        starts (checked in _transition).
+        """
+        return consult(self.state(), self.breaker(), provider, needs)
+
     def _transition(
         self,
         *,
-        provider: Provider | None = None,
+        proposal: Proposal | None = None,
         request: tuple[str, str, str] | None = None,
         fault: FaultHook | None = None,
     ) -> Outcome:
@@ -126,7 +144,7 @@ class Store:
                     (request[0],),
                 ).fetchone()
                 if old is not None:
-                    if (old[0], old[1]) != (request[1], self._bounded(request[2])):
+                    if (old[0], old[1]) != (request[1], bounded(request[2])):
                         raise ValueError("Request unavailable")
                     self.connection.rollback()
                     return Outcome(**json.loads(old[2]))
@@ -137,14 +155,11 @@ class Store:
                 if requested_actor != actor:
                     raise ValueError("Request unavailable")
             else:
-                action_id = f"decision:{world.decisions}"
-                assert provider is not None
-                try:
-                    raw = provider.decide(observe(world, actor))
-                except Exception:
-                    # M1a's local mock has no retries; external deadlines belong to M1c.
-                    raw = ""
-            raw = self._bounded(raw)
+                assert proposal is not None
+                if (proposal.decisions, proposal.actor) != (world.decisions, actor):
+                    raise ValueError("State changed during provider call")
+                action_id, raw = f"decision:{world.decisions}", proposal.raw
+            raw = bounded(raw)
             outcome, started = apply(world, actor, action_id, raw)
             self.connection.execute(
                 "INSERT INTO decisions VALUES (?, ?, ?, ?)",
@@ -155,6 +170,8 @@ class Store:
                     "INSERT INTO events(action_id, actor, body) VALUES (?, ?, ?)",
                     (event.action_id, event.actor, canonical(asdict(event))),
                 )
+            if proposal is not None:
+                self._record_call(action_id, proposal, world.tick)
             self.connection.execute(
                 "UPDATE checkpoint SET state=? WHERE id=1", (canonical(asdict(world)),)
             )
@@ -169,6 +186,66 @@ class Store:
                 self.connection.rollback()
             raise
 
-    @staticmethod
-    def _bounded(raw: object) -> str:
-        return raw if isinstance(raw, str) and len(raw) <= 4096 else ""
+    # Provider telemetry lives in the existing metadata table, so the relational schema stays 1.
+    # It is administrator data (decision-linked) and never enters observations or memories.
+
+    def _put(self, key: str, value: object) -> None:
+        self.connection.execute(
+            "INSERT OR REPLACE INTO metadata VALUES (?, ?)", (key, canonical(value))
+        )
+
+    def _get(self, key: str) -> object | None:
+        row = self.connection.execute("SELECT value FROM metadata WHERE key=?", (key,)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def breaker(self) -> BreakerState:
+        value = self._get("provider_breaker")
+        return BreakerState(**value) if isinstance(value, dict) else BreakerState()
+
+    def _record_call(self, action_id: str, proposal: Proposal, tick: int) -> None:
+        before = self.breaker()
+        after = breaker_after(before, proposal, tick)
+        if after != before:
+            self._put("provider_breaker", asdict(after))
+        body = telemetry(proposal, tick)
+        if body is not None:
+            self._put(f"provider_call:{action_id}", body)
+
+    def provider_calls(self) -> list[tuple[str, dict]]:
+        """Administrator telemetry, in decision order."""
+        rows = self.connection.execute(
+            "SELECT key, value FROM metadata WHERE key LIKE 'provider_call:%' ORDER BY rowid"
+        )
+        return [(key.split(":", 1)[1], json.loads(value)) for key, value in rows]
+
+    def record_probe(self, info: dict[str, str]) -> bool:
+        """Append a model/version record; True when the model digest changed since last run."""
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            probes = self._get("provider_probes")
+            probes = probes if isinstance(probes, list) else []
+            previous = [p for p in probes if p.get("model") == info.get("model")]
+            changed = bool(previous) and previous[-1].get("digest") != info.get("digest")
+            probes.append({**info, "at_utc": datetime.now(UTC).isoformat(timespec="seconds")})
+            self._put("provider_probes", probes[-20:])
+            self.connection.commit()
+            return changed
+        except BaseException:
+            self.connection.rollback()
+            raise
+
+    def probes(self) -> list[dict]:
+        value = self._get("provider_probes")
+        return value if isinstance(value, list) else []
+
+    def paused(self) -> bool:
+        return self._get("paused") is True
+
+    def set_paused(self, paused: bool) -> None:
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            self._put("paused", paused)
+            self.connection.commit()
+        except BaseException:
+            self.connection.rollback()
+            raise

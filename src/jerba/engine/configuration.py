@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from jerba.domain import (
+from jerba.domain.world import (
     COGNITION_VERSION,
     CONVERSATION_VERSION,
     RULES_VERSION,

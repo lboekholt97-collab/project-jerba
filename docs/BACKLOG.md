@@ -1,6 +1,42 @@
 # Prioritized backlog
 
-Current increment: **M1b.2**, authorized on 2026-12-07; see
+Current increment: **M1c**, authorized on 2026-12-07; see
+[ADR 0004](decisions/0004-m1c-local-inference.md) and [M1c guide](M1C.md).
+Implements the local Ollama provider (M1-5), reason-coded fallbacks, circuit breaker,
+token budget, pause/resume/unload and the timed soak tooling (M1-6).
+M1b.2 was merged as PR #3. Implementation is complete and the source tree follows ADR 0005
+(domain, engine, adapters, cli, tools).
+Soak, run by the technical lead on 2026-12-07 and stopped by Ctrl+C after about 13 minutes
+(last sample at 786 s) instead of the planned two hours; the lead judged the run uneventful.
+The two-hour soak was therefore NOT performed and is an open item. Measured in that run
+(report in data/m1c/soak/20261207-182607, outside Git): 874 decisions, 830 model calls, 0 failures,
+0 breaker skips, 44 urgent needs decided by rules, 0 engine rejections; latency p50 441 ms,
+p95 545 ms, max 710 ms; prompt tokens 695 -> 708 (first to last quarter, max 721);
+Ollama process about 125 MB (model in VRAM), GPU memory peak 6784 of 8192 MiB, GPU temperature
+peak 59 C; free system RAM minimum 769 MB. The free-RAM minimum is below the proposed 2 GB
+criterion; Jerba (about 45 MB) and Ollama (about 125 MB) do not explain it, so it came from other
+programs, but the samples cannot prove that. Restart/resume was exercised in the earlier rehearsal
+(second run resumed at stored tick 284), not as a dedicated soak step.
+Behavior finding: 721 of 874 accepted actions were `move` (82%), with no invitation and no
+utterance at all. Infrastructure behaved stably; conversational behavior with the real model
+is not demonstrated and needs its own proposal. The soak criteria in M1C.md were the agent's
+proposals and were not explicitly confirmed by the lead.
+Checks run by the agent on 2026-12-07: `ruff check .`, `ruff format --check .` and
+`git diff --check` pass; `pytest` 241 passed using mocks and a fake HTTP transport, with
+`--basetemp` outside the default temp folder (its permissions fail on this machine).
+The agent made a handful of one-shot local Ollama calls (about 11, fictional fixture data) to check
+that the action schema is accepted and that urgent needs are answered by rules; no soak was run
+by the agent. The user's 5-minute rehearsal found a schema flaw (91.8% fallback) and the missing
+hybrid needs policy; both are fixed (ADR 0004 addendum). Observed with the real model: for
+non-urgent states it prefers `eat` even at hunger 20; prompt wording alone did not change that.
+Limitations: prompt wording is a first version; token budget is an estimate (3 characters per
+token) next to Ollama's real counts; sampler is Windows/NVIDIA only; model output is not
+deterministic, so replay uses recorded decisions. Push/PR/merge for M1c is not authorized.
+Proposed soak criteria are in the guide and await the technical lead's confirmation.
+
+Previous M1b.2 checkpoint:
+
+M1b.2 was the increment, authorized on 2026-12-07; see
 [ADR 0003](decisions/0003-m1b2-bounded-conversations.md) and [M1b.2 guide](M1B2.md).
 Implements bounded two-participant mock conversations, attributed claims, private delivery,
 cooldowns, restart and replay (conversation portion of M1-4, privacy M1-3, recovery M1-2).

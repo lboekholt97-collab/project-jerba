@@ -5,7 +5,7 @@
 Run a single expanded pass first:
 
 ```powershell
-uv run python src/jerba/benchmark.py --model qwen3:8b --prompt-version 2 --suite expanded --mode hybrid --pause-seconds 2 --sample-gpu
+uv run python src/jerba/tools/benchmark.py --model qwen3:8b --prompt-version 2 --suite expanded --mode hybrid --pause-seconds 2 --sample-gpu
 ```
 
 Urgent hunger/energy choices are made by code without a case-level model call. Remaining cases
@@ -33,7 +33,7 @@ thermal shutdown mechanism. No GPU run has been performed by the development age
 The recommended next user-run experiment is:
 
 ```powershell
-uv run python src/jerba/benchmark.py --model qwen3:8b --prompt-version 2 --suite expanded --repeats 3 --sample-gpu
+uv run python src/jerba/tools/benchmark.py --model qwen3:8b --prompt-version 2 --suite expanded --repeats 3 --sample-gpu
 ```
 
 This runs 150 decisions: 50 fixtures repeated three times. Allow several minutes plus warm-up.
@@ -60,7 +60,7 @@ Open Ollama, close games to reduce GPU contention, and open PowerShell in C:\pro
 Run:
 
 ```powershell
-uv run python src/jerba/benchmark.py
+uv run python src/jerba/tools/benchmark.py
 ```
 
 No virtual-environment activation is needed. uv uses the pinned Python and locked project dependencies.
@@ -94,7 +94,7 @@ A ten-case p95 is effectively the slowest case and is not a robust performance e
 No retries mask first-pass failures. Repeating the same fixtures measures consistency, not broader coverage:
 
 ```powershell
-uv run python src/jerba/benchmark.py --repeats 3
+uv run python src/jerba/tools/benchmark.py --repeats 3
 ```
 
 Ctrl+C stops the run and preserves completed results. Exit codes: 0 all cases preferred, 1 cases need
@@ -102,7 +102,7 @@ review, 2 server/model/protocol error, 130 user interruption. A REVIEW is useful
 to edit the expected answer just to make the test pass.
 
 If the server is unavailable, start Ollama. If the model is missing, run `ollama pull qwen3:4b`.
-If uv is not found, use `& "$env:USERPROFILE\.local\bin\uv.exe" run python src/jerba/benchmark.py`.
+If uv is not found, use `& "$env:USERPROFILE\.local\bin\uv.exe" run python src/jerba/tools/benchmark.py`.
 After a timeout, wait for Ollama to settle or restart it before rerunning.
 
 ## Compare the revised prompt
@@ -111,7 +111,7 @@ The first user-run baseline returned 6/10 preferred actions despite 10/10 legal 
 Prompt v1 remains the default. Run the clearer priority prompt against the unchanged cases:
 
 ```powershell
-uv run python src/jerba/benchmark.py --prompt-version 2
+uv run python src/jerba/tools/benchmark.py --prompt-version 2
 ```
 
 The header and report identify the prompt version. To repeat either variant, add `--repeats 3`.

@@ -3,11 +3,11 @@ import json
 import httpx
 import pytest
 
-from jerba.benchmark import CASES, Decision, assess, legal, observation, payload, summary
+from jerba.tools.benchmark import CASES, Decision, assess, legal, observation, payload, summary
 
 
 def test_expanded_fixtures_are_private_and_expected_actions_legal():
-    from jerba.benchmark import suite_cases
+    from jerba.tools.benchmark import suite_cases
 
     cases = suite_cases("expanded")
     assert len(cases) == 50
@@ -21,7 +21,7 @@ def test_expanded_fixtures_are_private_and_expected_actions_legal():
 
 
 def test_wrong_permitted_target_is_legal_but_not_preferred():
-    from jerba.benchmark import Situation
+    from jerba.tools.benchmark import Situation
 
     case = Situation(
         name="two rooms",
@@ -35,7 +35,7 @@ def test_wrong_permitted_target_is_legal_but_not_preferred():
 
 
 def test_field_reordering_changes_only_order():
-    from jerba.benchmark import suite_cases
+    from jerba.tools.benchmark import suite_cases
 
     for case in suite_cases("expanded"):
         if case.reverse_fields:
@@ -47,7 +47,7 @@ def test_field_reordering_changes_only_order():
 def test_complete_expanded_run_with_mock_provider(monkeypatch, tmp_path):
     import argparse
 
-    from jerba import benchmark
+    from jerba.tools import benchmark
 
     cases = benchmark.suite_cases("expanded")
     calls = 0
@@ -84,7 +84,7 @@ def test_complete_expanded_run_with_mock_provider(monkeypatch, tmp_path):
 
 
 def test_gpu_missing_is_nonfatal(monkeypatch):
-    from jerba import gpu_sampling
+    from jerba.tools import gpu_sampling
 
     def missing(*args, **kwargs):
         raise FileNotFoundError
@@ -98,7 +98,7 @@ def test_gpu_missing_is_nonfatal(monkeypatch):
 def test_gpu_reports_per_device_sampled_peak(monkeypatch):
     import subprocess
 
-    from jerba import gpu_sampling
+    from jerba.tools import gpu_sampling
 
     sampler = gpu_sampling.GPUSampler(enabled=True)
 
@@ -131,7 +131,7 @@ def test_gpu_reports_per_device_sampled_peak(monkeypatch):
     ],
 )
 def test_urgent_policy_boundaries(energy, hunger, bed, food, action):
-    from jerba.benchmark import Situation, urgent_decision
+    from jerba.tools.benchmark import Situation, urgent_decision
 
     case = Situation(
         name="test",
@@ -147,7 +147,7 @@ def test_urgent_policy_boundaries(energy, hunger, bed, food, action):
 
 
 def test_choices_are_legal_not_answer_key():
-    from jerba.benchmark import Situation, legal_choices
+    from jerba.tools.benchmark import Situation, legal_choices
 
     case = Situation(
         name="test",
@@ -171,7 +171,7 @@ def test_choices_are_legal_not_answer_key():
 def test_hybrid_skips_urgent_inference_and_preserves_illegal_results(monkeypatch, tmp_path):
     import argparse
 
-    from jerba import benchmark
+    from jerba.tools import benchmark
 
     cases = [benchmark.CASES[0], benchmark.CASES[7]]
     monkeypatch.setattr(benchmark, "suite_cases", lambda suite: cases)
@@ -287,7 +287,7 @@ def test_errors_count_against_rates():
 def test_provider_timeout_stops_and_saves_report(monkeypatch, tmp_path):
     import argparse
 
-    from jerba import benchmark
+    from jerba.tools import benchmark
 
     calls = []
 

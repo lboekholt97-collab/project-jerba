@@ -2,8 +2,8 @@
 
 import unicodedata
 
-from jerba.cognition import remember
-from jerba.domain import CONVERSATION_VERSION, Claim, Conversation, Event, World, can_enter
+from jerba.domain.cognition import remember
+from jerba.domain.world import CONVERSATION_VERSION, Claim, Conversation, Event, World, can_enter
 
 SOCIAL_ACTIONS = frozenset({"invite", "accept", "decline", "end", "say"})
 TURN_LIMIT = 6
