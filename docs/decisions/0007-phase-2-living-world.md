@@ -236,3 +236,7 @@ het voorstel, geen van alle buiten de scope van M2a:
   geen event bij, want elk event moet bij een beslissing horen.
 - **Rooktest.** 20 beslissingen met `qwen3:8b`: 0 fouten, alle voorstellen geaccepteerd. Het liet
   zien dat een uitgenodigde wegliep omdat de samenvatting "not your turn" zei; dat is gerepareerd.
+- **RAM (na de repetitie).** De repetitie toonde opnieuw minimaal ongeveer 770 MB vrij RAM. Oorzaak:
+  Ollama's aparte `llama-server`-proces, dat de sampler miste, hield met mmap ongeveer 5 GB van het
+  model in RAM vast. De adapter zet nu `use_mmap: false` (925 MB in plaats van 5235 MB) en de sampler
+  telt `llama-server` mee. De uitleg in ADR 0006 is daar gecorrigeerd.

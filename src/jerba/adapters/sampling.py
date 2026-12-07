@@ -73,6 +73,15 @@ def process_memory_mb(task_filter: str) -> int | None:
     return total >> 10 if found else None
 
 
+def ollama_memory_mb() -> int | None:
+    """Ollama service plus its model runner. Recent Ollama versions load the model in a separate
+    `llama-server` process; counting only `ollama*` missed it and under-reported by gigabytes.
+    """
+    parts = [process_memory_mb(f"IMAGENAME eq {name}") for name in ("ollama*", "llama-server*")]
+    found = [part for part in parts if part is not None]
+    return sum(found) if found else None
+
+
 def gpu_now() -> tuple[int, int, float | None] | None:
     try:
         result = subprocess.run(
@@ -115,7 +124,7 @@ class Sampler:
             round(time.monotonic() - self.started),
             memory[0] if memory else "",
             memory[1] if memory else "",
-            process_memory_mb("IMAGENAME eq ollama*") or "",
+            ollama_memory_mb() or "",
             process_memory_mb(f"PID eq {os.getpid()}") or "",
             gpu[0] if gpu else "",
             gpu[1] if gpu else "",

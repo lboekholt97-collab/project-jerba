@@ -222,6 +222,9 @@ class OllamaSettings(Boundary):
     # Fictional development default; repetition is measured in the soak, not assumed.
     temperature: float = Field(default=0.5, ge=0, le=2)
     keep_alive: str = Field(default="5m", pattern=r"^\d{1,4}[smh]$|^0$")
+    # Off: with mmap on, the runner kept a ~5 GB copy of the weights in system RAM even though the
+    # whole model sat in VRAM (measured 2026-12-07: 5235 MB vs 925 MB). Load time is unaffected.
+    use_mmap: bool = False
 
     @field_validator("base_url")
     @classmethod
@@ -372,6 +375,7 @@ class OllamaProvider:
                 "num_ctx": s.num_ctx,
                 "num_predict": s.max_output_tokens,
                 "temperature": s.temperature,
+                "use_mmap": s.use_mmap,
             },
             "keep_alive": s.keep_alive,
         }

@@ -271,3 +271,11 @@ def test_repetition_counts_kind_even_when_the_target_alternates(config, tmp_path
     # The rehearsal showed pure ping-pong that "same action+target" reported as 0%.
     assert any(r["same_kind_share"] > 0.5 for r in repeats.values())
     assert all("move" in r["kinds"] for r in repeats.values() if r["accepted"])
+
+
+def test_ollama_memory_includes_the_model_runner(monkeypatch):
+    sizes = {"IMAGENAME eq ollama*": 125, "IMAGENAME eq llama-server*": 5235}
+    monkeypatch.setattr(sampling, "process_memory_mb", lambda f: sizes.get(f))
+    assert sampling.ollama_memory_mb() == 5360
+    monkeypatch.setattr(sampling, "process_memory_mb", lambda f: None)
+    assert sampling.ollama_memory_mb() is None

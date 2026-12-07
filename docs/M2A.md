@@ -32,8 +32,8 @@ $env:UV_CACHE_DIR = "$PWD\.uv-cache"
 $env:PYTHONPATH = "$PWD\src"
 ```
 
-Zet de pc op "nooit slapen", sluit zware programma's (bij de M1-soak zakte het vrije RAM tot 769 MB)
-en gebruik bij een laptop de lader.
+Zet de pc op "nooit slapen", sluit zware programma's en gebruik bij een laptop de lader. Het lage
+vrije RAM in eerdere runs kwam door Ollama zelf (zie "Repetitie" hieronder) en is opgelost.
 
 ## Stap 0 — eerst met de mock (zonder GPU, een minuut)
 
@@ -104,6 +104,47 @@ uv run python -m jerba.cli unload --model qwen3:8b
   gerepareerd: de samenvatting zegt nu wie wie uitnodigde en dat je kunt accepteren of weigeren.
 - Sam leegde de koelkast van het huishouden in een paar stappen. Dat is toegestaan (eigen huishouden,
   inventaris hoogstens 5) en is gedrag om in de repetitie te volgen, geen fout.
+
+## Repetitie (7 december 2026, ongeveer 10 minuten)
+
+Door de technische lead gedraaid en na ongeveer 10 minuten gestopt. Uitvoer:
+`data\m2a\soak61207-195159\` (buiten Git).
+
+| Meting | Uitkomst |
+|---|---|
+| Beslissingen | 557 (510 modelaanroepen, 47 door regels), 239 ticks |
+| Fouten, breaker, afgewezen | 0, 0, 0 |
+| Gesprekken | 5 geaccepteerd, 30 uitspraken (27 verschillend): Lot/Mira 18, Mira/Sam 12 |
+| `invite` mogelijk/gekozen | 5/5 (M1-soak: 30/0) |
+| Voedsel (eenheden) | start 22, minimum 18, eind 20: raakt niet op |
+| Honger bij eten | 14 keer, mediaan 30, 0 keer onder de drempel |
+| Latentie | p50 579 ms, p95 962 ms |
+| Prompttokens | 985 -> 947 (eerste naar laatste kwart), max 1322 |
+| GPU | piek 6684 MiB, 60,6 C |
+| Vrij systeem-RAM | **minimaal 767 MB** |
+
+Acceptatiepunt 5 (gesprek met het echte model, voedsel raakt niet op) is daarmee gehaald.
+
+**RAM-oorzaak gevonden.** Ollama 0.40 laadt het model in een apart proces, `llama-server`. De sampler
+telde dat niet mee; het hield met mmap een kopie van ongeveer 5 GB van het model in het RAM, terwijl het
+hele model in VRAM stond. Gemeten door de agent na de repetitie:
+
+| Situatie | Vrij RAM | `llama-server` |
+|---|---|---|
+| Geen model geladen | 9597 MB | 0 MB |
+| Standaard (`use_mmap` aan) | 4335 MB | 5235 MB |
+| `use_mmap: false` | 8700 MB | 925 MB |
+
+De adapter zet nu `use_mmap: false` en de sampler telt `llama-server` mee in `ollama_mb`. Een controle
+via `jerba` gaf daarna 1327 MB voor Ollama plus runner en 8379 MB vrij.
+
+**Gedrag om te volgen, geen gate:**
+
+- 443 van de 510 modelkeuzes waren `move` (87%). Het model koos nooit `wait`, `put`, `end`,
+  `decline` of zelf `sleep`; slapen deed steeds het behoeftenbeleid.
+- Sam liep zonder doel heen en weer tussen woonkamer en keuken.
+- Gesprekken liepen altijd tot de limiet van 6 uitspraken en herhaalden onderwerpen ("kun je me
+  helpen eten te vinden", "ik heb soep"). Er werd soep beloofd, maar geven bestaat nog niet (M2b).
 
 ## Wat dit niet bewijst
 

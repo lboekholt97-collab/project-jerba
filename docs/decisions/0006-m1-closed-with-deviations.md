@@ -39,7 +39,7 @@ Uit de soak van 7 december 2026 (`qwen3:8b`, 13 minuten, rapport buiten Git in
 - 830 modelaanroepen, 0 fouten, 0 door de breaker overgeslagen, 0 afgewezen door de engine.
 - Latentie p50 441 ms, p95 545 ms. Prompttokens 695 -> 708 (eerste naar laatste kwart).
 - Ollama-proces stabiel rond 125 MB, GPU-geheugen piek 6784 van 8192 MiB, GPU-temperatuur piek 59 C.
-- Vrij systeem-RAM minimaal 769 MB, door andere programma's op de pc.
+- Vrij systeem-RAM minimaal 769 MB. (Gecorrigeerd: niet door andere programma's, zie onderaan.)
 
 ## Analyse van het gedrag (82% `move`, geen gesprekken)
 
@@ -79,3 +79,12 @@ Deze punten worden in het Phase 2-voorstel als eis of meetpunt opgenomen:
   [PHASE_0_DECISION.md](../PHASE_0_DECISION.md)) is niet vastgelegd. Schijfruimte is niet gemeten.
 - Opruimen: branch `feat/m1c` op GitHub, `gh` installeren, de tijdelijke pytest-map in Temp,
   oude testdatabases in `data/m1c`.
+
+## Correctie (2026-12-07, na de M2a-repetitie)
+
+De uitleg dat het lage vrije RAM door andere programma's kwam, was **fout**. Ollama 0.40 laadt het
+model in een apart proces, `llama-server`. De sampler telde alleen processen die met `ollama`
+beginnen en zag dat proces niet. `llama-server` hield met de standaardinstelling `use_mmap` een kopie
+van ongeveer 5 GB van het model in het systeem-RAM vast, terwijl het hele model in VRAM stond.
+Gemeten: 5235 MB met mmap, 925 MB zonder. De sampler telt `llama-server` nu mee en de adapter zet
+`use_mmap: false`. Zie de aanvulling in [ADR 0007](0007-phase-2-living-world.md).

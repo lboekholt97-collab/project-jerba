@@ -48,8 +48,9 @@ The two-hour soak was therefore NOT performed and is an open item. Measured in t
 p95 545 ms, max 710 ms; prompt tokens 695 -> 708 (first to last quarter, max 721);
 Ollama process about 125 MB (model in VRAM), GPU memory peak 6784 of 8192 MiB, GPU temperature
 peak 59 C; free system RAM minimum 769 MB. The free-RAM minimum is below the proposed 2 GB
-criterion; Jerba (about 45 MB) and Ollama (about 125 MB) do not explain it, so it came from other
-programs, but the samples cannot prove that. Restart/resume was exercised in the earlier rehearsal
+criterion. Correction (2026-12-07): it did not come from other programs. Ollama's separate
+`llama-server` runner, which the sampler missed, held a ~5 GB copy of the weights in RAM (mmap);
+see ADR 0006 correction. Restart/resume was exercised in the earlier rehearsal
 (second run resumed at stored tick 284), not as a dedicated soak step.
 Behavior finding: 721 of 874 accepted actions were `move` (82%), with no invitation and no
 utterance at all. Infrastructure behaved stably; conversational behavior with the real model

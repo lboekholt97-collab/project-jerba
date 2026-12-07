@@ -46,6 +46,7 @@ def test_valid_response_and_request_shape(config):
     body = json.loads(request.content)
     assert body["stream"] is False and body["model"] == "qwen3:8b"
     assert body["options"]["num_predict"] == 512 and body["options"]["num_ctx"] == 4096
+    assert body["options"]["use_mmap"] is False  # no second copy of the weights in system RAM
     assert "tools" not in body and "format" in body
     assert p.stats["ok"] == 1 and p.stats["prompt_tokens"] == 400 and p.stats["output_tokens"] == 7
 

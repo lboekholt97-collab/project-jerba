@@ -52,7 +52,7 @@ de nieuwe wereld (ADR 0006, ADR 0007).
 | B | Twee-uurs soak | Gate aan het einde van M2a, met herstartstap |
 | C | Soakcriteria bevestigen | Bevestigd voor de M2a-soak (ADR 0007, acceptatiepunt 6) |
 | D | Herstart als soakstap | Onderdeel van de M2a-soak |
-| E | Marge voor RAM en schijfruimte (open P0 in PHASE_0_DECISION) | Nog open. Schijfruimte niet gemeten; vrij RAM zakte tot 769 MB |
+| E | Marge voor RAM en schijfruimte (open P0 in PHASE_0_DECISION) | Nog open. Schijfruimte niet gemeten. Het RAM-tekort kwam door Ollama's `llama-server` met mmap; opgelost met `use_mmap: false` (ADR 0006, correctie) |
 | F | Opruimen: `feat/m1c` op GitHub, `gh` installeren, pytest-map in Temp, oude databases in `data/m1c` | Nog open |
 
 ## 5. Volgende stappen

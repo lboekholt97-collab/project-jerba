@@ -140,7 +140,7 @@ Door de technische lead gedraaid met `qwen3:8b` en gestopt na ongeveer 13 minute
 | 1. 120 minuten zonder crash of handmatig ingrijpen | **Niet gehaald als bedoeld**: 13 minuten, bewust ingekort. Wel zonder crash |
 | 2. Fouten <= 5% van aanroepen; breaker-overslagen <= 5% | Gehaald: 0 van 830 aanroepen, 0 overgeslagen |
 | 3. Prompttokens laatste kwart <= +20% | Gehaald: 695 -> 708 (+1,9%), max 721 van 3000 |
-| 4. Vrij systeem-RAM >= 2 GB; Ollama-geheugen stabiel | **Deels**: Ollama stabiel (123 -> 125 MB); vrij RAM minimaal 769 MB, veroorzaakt door andere programma's op de pc |
+| 4. Vrij systeem-RAM >= 2 GB; Ollama-geheugen stabiel | **Deels**: Ollama stabiel (123 -> 125 MB); vrij RAM minimaal 769 MB. Correctie: dat kwam door het niet-gemeten `llama-server`-proces van Ollama (ADR 0006) |
 | 5. GPU-temperatuur < 80 C | Gehaald: piek 59 C (plateau na ongeveer 10 minuten) |
 | 6. Herstart hervat op dezelfde tick | Niet als aparte soakstap getest; wel in de repetitie (hervat op tick 284) en met tests |
 
