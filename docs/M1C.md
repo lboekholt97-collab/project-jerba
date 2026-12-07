@@ -130,6 +130,26 @@ inwoners zegt niets over vijf inwoners of over andere hardware.
   toestanden graag `eat`; een drempel in de prompt veranderde dat niet. Dit is een kwaliteitsbevinding voor
   de soak en voor een latere promptronde, geen reden om het model nu te vervangen.
 
+## Resultaten van de soak (7 december 2026)
+
+Door de technische lead gedraaid met `qwen3:8b` en gestopt na ongeveer 13 minuten (laatste sample op
+786 s), niet de geplande 2 uur. Uitvoer: `data\m1c\soak61207-182607\` (buiten Git).
+
+| Criterium (voorstel) | Uitkomst |
+|---|---|
+| 1. 120 minuten zonder crash of handmatig ingrijpen | **Niet gehaald als bedoeld**: 13 minuten, bewust ingekort. Wel zonder crash |
+| 2. Fouten <= 5% van aanroepen; breaker-overslagen <= 5% | Gehaald: 0 van 830 aanroepen, 0 overgeslagen |
+| 3. Prompttokens laatste kwart <= +20% | Gehaald: 695 -> 708 (+1,9%), max 721 van 3000 |
+| 4. Vrij systeem-RAM >= 2 GB; Ollama-geheugen stabiel | **Deels**: Ollama stabiel (123 -> 125 MB); vrij RAM minimaal 769 MB, veroorzaakt door andere programma's op de pc |
+| 5. GPU-temperatuur < 80 C | Gehaald: piek 59 C (plateau na ongeveer 10 minuten) |
+| 6. Herstart hervat op dezelfde tick | Niet als aparte soakstap getest; wel in de repetitie (hervat op tick 284) en met tests |
+
+Daarnaast: 874 beslissingen, 44 door regels (urgente behoefte), latentie p50 441 ms en p95 545 ms.
+
+Open punten: de 2-uurs run is niet gedaan, dus een traag geheugenlek of zeldzame fouten zijn niet uit te
+sluiten. Het gedrag is zwak: 82% van de acties is `move` en er waren geen uitnodigingen of uitspraken.
+De criteria waren voorstellen van de agent en zijn niet expliciet door de lead bevestigd.
+
 ## Beperkingen
 
 - De sampler gebruikt `tasklist` en `nvidia-smi` en werkt alleen op Windows met een NVIDIA-kaart;
