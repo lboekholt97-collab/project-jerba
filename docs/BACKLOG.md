@@ -1,6 +1,24 @@
 # Prioritized backlog
 
-Current increment: **M1b.2**, authorized on 2026-12-07; see
+Current increment: **M1c**, authorized on 2026-12-07; see
+[ADR 0004](decisions/0004-m1c-local-inference.md) and [M1c guide](M1C.md).
+Implements the local Ollama provider (M1-5), reason-coded fallbacks, circuit breaker,
+token budget, pause/resume/unload and the timed soak tooling (M1-6).
+M1b.2 was merged as PR #3. Implementation is complete; the soak has not been run.
+The soak, the model-quality review and RAM/temperature results are user-run (with the agent
+explaining each step) and are not claimed here.
+Checks run by the agent on 2026-12-07: `ruff check .`, `ruff format --check .` and
+`git diff --check` pass; `pytest` 197 passed using mocks and a fake HTTP transport, with
+`--basetemp` outside the default temp folder (its permissions fail on this machine).
+No real model call has been made by the agent.
+Limitations: prompt wording is a first version; token budget is an estimate (3 characters per
+token) next to Ollama's real counts; sampler is Windows/NVIDIA only; model output is not
+deterministic, so replay uses recorded decisions. Push/PR/merge for M1c is not authorized.
+Proposed soak criteria are in the guide and await the technical lead's confirmation.
+
+Previous M1b.2 checkpoint:
+
+M1b.2 was the increment, authorized on 2026-12-07; see
 [ADR 0003](decisions/0003-m1b2-bounded-conversations.md) and [M1b.2 guide](M1B2.md).
 Implements bounded two-participant mock conversations, attributed claims, private delivery,
 cooldowns, restart and replay (conversation portion of M1-4, privacy M1-3, recovery M1-2).
