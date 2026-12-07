@@ -9,11 +9,15 @@ import math
 import time
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import asdict
 from pathlib import Path
 
 from jerba.adapters.sqlite.store import Store
-from jerba.engine.observations import Observation
+from jerba.domain.world import World
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.observations import Observation, observe
 from jerba.engine.ports import Provider
+from jerba.engine.simulation import apply, prepare
 
 
 def run_loop(
@@ -134,9 +138,71 @@ def build_report(store: Store, samples: Path | None = None) -> dict:
         "breaker": {**store.breaker().__dict__, "skipped_calls": skipped},
         "probes": store.probes(),
     }
+    report["behaviour"] = behaviour(store, calls)
     if samples is not None and samples.is_file():
         report["resources"] = summarize_samples(samples)
     return report
+
+
+def food_units(world: World) -> int:
+    """Edible units anywhere: room food (M1) plus containers and inventories (M2a)."""
+    units = sum(r.food for r in world.rooms.values())
+    for held in [c.items for c in world.containers.values()] + [
+        a.inventory for a in world.inhabitants.values()
+    ]:
+        units += sum(n for k, n in held.items() if world.item_kinds[k].edible)
+    return units
+
+
+def behaviour(store: Store, calls: dict[str, dict]) -> dict:
+    """Replay the recorded decisions to see what each model call could have chosen.
+
+    Administrator analysis only. Replay uses the stored decisions, never the model, so it
+    reproduces the run exactly (ADR 0006); a mismatch with the checkpoint is reported.
+    """
+    # Lazy: the schema lives in the Ollama adapter, and mock-only commands never load httpx.
+    from jerba.adapters.providers.ollama import action_schema
+
+    row = store.connection.execute("SELECT value FROM metadata WHERE key='initial_config'")
+    world = WorldConfig.model_validate_json(row.fetchone()[0]).world()
+    offered, chosen = Counter(), Counter()
+    hunger_at_eat: list[int] = []
+    food = [food_units(world)]
+    pairs: Counter[str] = Counter()
+    accepted_conversations = 0
+    for action_id, actor, proposal in store.recorded_decisions():
+        prepare(world)
+        observation = observe(world, actor)
+        by_model = calls.get(action_id, {}).get("source") != "rules"
+        if by_model:
+            offered.update(
+                {b["properties"]["kind"]["enum"][0] for b in action_schema(observation)["anyOf"]}
+            )
+        outcome, events = apply(world, actor, action_id, proposal)
+        if outcome.accepted and by_model:
+            chosen[outcome.action] += 1
+        if outcome.accepted and outcome.action == "eat":
+            hunger_at_eat.append(observation.hunger)
+        for event in events:
+            if event.kind == "conversation_accepted":
+                accepted_conversations += 1
+            if event.kind == "claim" and event.claim is not None:
+                pairs["/".join(sorted({event.actor, *event.claim.recipients}))] += 1
+        food.append(food_units(world))
+    threshold = world.rules.eat_min_hunger
+    return {
+        "replay_matches": asdict(world) == asdict(store.state()),
+        "offered_chosen": {k: [offered[k], chosen[k]] for k in sorted(offered | chosen)},
+        "food_units": {"start": food[0], "min": min(food), "end": food[-1]},
+        "hunger_at_eat": {
+            "count": len(hunger_at_eat),
+            "min": min(hunger_at_eat, default=None),
+            "median": percentile(hunger_at_eat, 0.5),
+            "below_threshold": sum(h < threshold for h in hunger_at_eat),
+        },
+        "conversations_accepted": accepted_conversations,
+        "claims_per_pair": dict(sorted(pairs.items())),
+    }
 
 
 def summarize_samples(path: Path) -> dict:
@@ -185,6 +251,24 @@ def render(report: dict) -> str:
         f"{tok['mean_last_quarter']} | max {tok['max']}"
     )
     lines.append(f"Breaker: {report['breaker']}")
+    if "behaviour" in report:
+        b = report["behaviour"]
+        pairs = ", ".join(f"{k} {v}/{c}" for k, (v, c) in b["offered_chosen"].items())
+        lines.append(f"Mogelijk/gekozen per actie (modelbeslissingen): {pairs}")
+        f, h = b["food_units"], b["hunger_at_eat"]
+        lines.append(
+            f"Voedsel (eenheden): start {f['start']} | minimum {f['min']} | eind {f['end']}"
+        )
+        lines.append(
+            f"Honger bij eten: {h['count']} keer, laagste {h['min']}, mediaan {h['median']}, "
+            f"onder de drempel {h['below_threshold']}"
+        )
+        lines.append(
+            f"Gesprekken geaccepteerd: {b['conversations_accepted']} | "
+            f"uitspraken per paar: {b['claims_per_pair'] or 'geen'}"
+        )
+        if not b["replay_matches"]:
+            lines.append("LET OP: replay komt niet overeen met de opgeslagen toestand.")
     if "resources" in report:
         lines.append(f"Resources: {report['resources']}")
     for probe in report["probes"][-3:]:

@@ -14,6 +14,7 @@ from jerba.adapters.providers.mock import MockProvider
 from jerba.adapters.sampling import Sampler
 from jerba.adapters.sqlite.store import Store
 from jerba.cli.soak import build_report, render, run_loop
+from jerba.domain import items
 from jerba.domain.world import CONVERSATION_VERSION
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.needs import urgent_action
@@ -26,6 +27,8 @@ def status(store: Store) -> str:
     milestone = "M1b.1" if world.cognition_version else "M1a"
     if world.cognition_version == CONVERSATION_VERSION:
         milestone = "M1b.2"
+    if items.enabled(world):
+        milestone = "M2a"
     lines = [f"{milestone} ADMIN | tick {world.tick} | beslissingen {world.decisions}"]
     for actor in sorted(world.inhabitants.values(), key=lambda a: a.id):
         activity = actor.activity
@@ -37,16 +40,26 @@ def status(store: Store) -> str:
             goal = actor.goal
             description = f"{goal.kind} {goal.target} ({goal.status})" if goal else "geen"
             lines.append(f"  Doel: {description} | herinneringen: {len(actor.memories)}")
+        if items.enabled(world):
+            lines.append(f"  Draagt: {_items(actor.inventory)}")
     for c in world.conversations.values():
         lines.append(
             f"Gesprek {c.id}: {' / '.join(c.participants)} | {c.status} | "
             f"uitspraken {c.turns}/6 | deadline {c.deadline}"
         )
+    if items.enabled(world):
+        for c in sorted(world.containers.values(), key=lambda c: c.id):
+            lines.append(f"{c.name} ({c.room}, {c.owner or 'publiek'}): {_items(c.items)}")
+        return "\n".join(lines)
     lines.append(
         "Voedsel: "
         + ", ".join(f"{r.id}={r.food}" for r in sorted(world.rooms.values(), key=lambda r: r.id))
     )
     return "\n".join(lines)
+
+
+def _items(held: dict[str, int]) -> str:
+    return ", ".join(f"{n} {k}" for k, n in sorted(held.items())) or "niets"
 
 
 def make_provider(kind: str, model: str, store: Store, *, require_model: bool = False) -> Provider:
@@ -102,7 +115,7 @@ def add_run_options(command: argparse.ArgumentParser) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Jerba — fictieve simulatie (M1a-M1c)")
+    parser = argparse.ArgumentParser(description="Jerba — fictieve simulatie (M1a-M2a)")
     parser.add_argument("--db", type=Path, default=Path("data/m1a/world.sqlite3"))
     parser.add_argument(
         "--config", type=Path, help="Alleen fictieve JSON; moet bij herstart overeenkomen"

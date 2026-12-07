@@ -119,3 +119,34 @@ def test_every_urgent_m2a_proposal_is_legal(config):
         if forced is not None:
             assert legal(world, actor, Action.model_validate_json(forced))
         apply(world, actor, f"decision:{i}", forced or provider.decide(observation))
+
+
+def test_report_replays_choices_food_and_conversations(config, tmp_path):
+    from jerba.adapters.sqlite.store import Store
+    from jerba.cli.app import status
+    from jerba.cli.soak import build_report, render
+
+    with Store(tmp_path / "report.db", config) as store:
+        for _ in range(400):
+            store.step(MockProvider(), needs=urgent_action)
+        report = build_report(store)
+        text = render(report)
+        board = status(store)
+    b = report["behaviour"]
+    assert b["replay_matches"]
+    assert all(offered >= chosen for offered, chosen in b["offered_chosen"].values())
+    assert b["offered_chosen"]["take"][1] > 0 and b["conversations_accepted"] > 0
+    assert b["hunger_at_eat"]["below_threshold"] == 0
+    assert b["food_units"]["min"] > 0
+    assert "Mogelijk/gekozen per actie" in text and "LET OP" not in text
+    assert board.startswith("M2a ADMIN") and "Koelkast Noord (noord_keuken, noord)" in board
+
+
+def test_cli_does_not_load_http_client_for_mock_commands():
+    import os
+    import subprocess
+    import sys
+
+    code = "import sys, jerba.cli.app; assert 'httpx' not in sys.modules"
+    env = {**os.environ, "PYTHONPATH": str(Path("src").resolve())}
+    assert subprocess.run([sys.executable, "-c", code], env=env).returncode == 0
