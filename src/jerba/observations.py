@@ -3,7 +3,19 @@
 from dataclasses import dataclass
 
 from jerba.cognition import retrieve
-from jerba.domain import Goal, Memory, World, can_enter
+from jerba.conversations import current, invite_allowed
+from jerba.domain import CONVERSATION_VERSION, Claim, Goal, Memory, World, can_enter
+
+
+@dataclass(frozen=True)
+class ConversationView:
+    id: str
+    participants: tuple[str, str]
+    status: str
+    deadline: int
+    next_speaker: str | None
+    turns: int
+    claims: tuple[Claim, ...]
 
 
 @dataclass(frozen=True)
@@ -23,11 +35,16 @@ class Observation:
     cognition: bool = False
     goal: Goal | None = None
     memories: tuple[Memory, ...] = ()
+    conversations_enabled: bool = False
+    conversation: ConversationView | None = None
+    invitees: tuple[str, ...] = ()
+    conversation_cooldown: int = 0
 
 
 def observe(world: World, actor_id: str) -> Observation:
     actor = world.inhabitants[actor_id]
     room = world.rooms[actor.room]
+    c = current(world, actor_id)
     return Observation(
         actor.id,
         actor.name,
@@ -44,4 +61,12 @@ def observe(world: World, actor_id: str) -> Observation:
         world.cognition_version is not None,
         actor.goal,
         retrieve(world, actor_id) if world.cognition_version else (),
+        world.cognition_version == CONVERSATION_VERSION,
+        ConversationView(
+            c.id, c.participants, c.status, c.deadline, c.next_speaker, c.turns, tuple(c.claims)
+        )
+        if c
+        else None,
+        tuple(sorted(a for a in world.inhabitants if invite_allowed(world, actor_id, a))),
+        actor.conversation_cooldown,
     )

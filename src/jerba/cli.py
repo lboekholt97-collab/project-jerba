@@ -10,6 +10,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from jerba.configuration import WorldConfig
+from jerba.domain import CONVERSATION_VERSION
 from jerba.mock_provider import MockProvider
 from jerba.observations import observe
 from jerba.persistence import Store
@@ -18,6 +19,8 @@ from jerba.persistence import Store
 def status(store: Store) -> str:
     world = store.state()
     milestone = "M1b.1" if world.cognition_version else "M1a"
+    if world.cognition_version == CONVERSATION_VERSION:
+        milestone = "M1b.2"
     lines = [f"{milestone} ADMIN | tick {world.tick} | beslissingen {world.decisions}"]
     for actor in sorted(world.inhabitants.values(), key=lambda a: a.id):
         activity = actor.activity
@@ -29,6 +32,11 @@ def status(store: Store) -> str:
             goal = actor.goal
             description = f"{goal.kind} {goal.target} ({goal.status})" if goal else "geen"
             lines.append(f"  Doel: {description} | herinneringen: {len(actor.memories)}")
+    for c in world.conversations.values():
+        lines.append(
+            f"Gesprek {c.id}: {' / '.join(c.participants)} | {c.status} | "
+            f"uitspraken {c.turns}/6 | deadline {c.deadline}"
+        )
     lines.append(
         "Voedsel: "
         + ", ".join(f"{r.id}={r.food}" for r in sorted(world.rooms.values(), key=lambda r: r.id))

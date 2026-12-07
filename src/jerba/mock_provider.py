@@ -13,6 +13,10 @@ class Provider(Protocol):
 class MockProvider:
     def decide(self, observation: Observation) -> str:
         o = observation
+        if o.conversations_enabled:
+            social = self._social(o)
+            if social is not None:
+                return social.model_dump_json()
         if o.cognition:
             return self._cognitive(o).model_dump_json()
         if o.energy <= 30 and o.room == o.home:
@@ -26,6 +30,35 @@ class MockProvider:
         else:
             action = Action(kind="wait")
         return action.model_dump_json()
+
+    @staticmethod
+    def _social(o: Observation) -> Action | None:
+        c = o.conversation
+        urgent = o.energy <= 30 or o.hunger >= 70
+        if c:
+            if urgent:
+                kind = (
+                    "decline" if c.status == "pending" and o.actor == c.participants[1] else "end"
+                )
+                return Action(kind=kind, conversation_id=c.id)
+            if c.status == "pending":
+                if o.actor == c.participants[1]:
+                    return Action(kind="accept", conversation_id=c.id)
+                return Action(kind="wait")
+            if c.next_speaker == o.actor:
+                lines = (
+                    "Ik vind het hier rustig.",
+                    "Dat klinkt prettig.",
+                    "Ik neem straks weer wat tijd voor mezelf.",
+                    "Prima, dat doe ik ook.",
+                    "Fijn dat we even konden praten.",
+                    "Tot later!",
+                )
+                return Action(kind="say", conversation_id=c.id, text=lines[c.turns])
+            return Action(kind="wait")
+        if not urgent and o.invitees:
+            return Action(kind="invite", target=o.invitees[0])
+        return None
 
     @staticmethod
     def _cognitive(o: Observation) -> Action:

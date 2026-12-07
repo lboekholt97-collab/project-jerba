@@ -21,8 +21,11 @@ def remember(world: World, event: Event) -> None:
         event.kind,
         event.action,
         event.room,
+        event.claim,
     )
     for actor in world.inhabitants.values():
+        if event.recipients is not None and actor.id not in event.recipients:
+            continue
         if actor.id != event.actor:
             if private or actor.room != event.room or not can_enter(world, actor.id, event.room):
                 continue
