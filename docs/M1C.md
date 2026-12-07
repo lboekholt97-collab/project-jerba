@@ -133,7 +133,7 @@ inwoners zegt niets over vijf inwoners of over andere hardware.
 ## Resultaten van de soak (7 december 2026)
 
 Door de technische lead gedraaid met `qwen3:8b` en gestopt na ongeveer 13 minuten (laatste sample op
-786 s), niet de geplande 2 uur. Uitvoer: `data\m1c\soak61207-182607\` (buiten Git).
+786 s), niet de geplande 2 uur. Uitvoer: `data\m1c\soak\20261207-182607\` (buiten Git).
 
 | Criterium (voorstel) | Uitkomst |
 |---|---|
