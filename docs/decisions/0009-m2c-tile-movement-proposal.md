@@ -1,6 +1,13 @@
 # M2c proposal for movement within rooms
 
-Status is proposed for technical lead review on 2026-12-08. Implementation requires a separate decision.
+Status: implementation authorized by the technical lead on 2026-12-08 with the instruction
+to take commit `f19b395`'s handoff and implement it. Acceptance remains subject to evidence below.
+The authorization covers all four headless M2c increments and their stated defaults: one tick
+per successful step or blocked attempt, three consecutive blocks, normal elapsed needs decay
+and extra walking energy only on successful steps. In the demo that extra cost is one energy
+per step, inherited from M2b configuration. Legacy travel durations remain unchanged; M2c
+replaces them with the actual number of tile steps plus the doorway crossing. Social reach
+remains room based. Graphics and later phases require separate approval.
 
 [ADR 0007](0007-phase-2-living-world.md) places tile movement at the end of Phase 2. The proposed deliverable is a terminal demonstration in which fictional inhabitants walk around an obstacle, contend for a doorway, and resume a walk after restart. A future Phase 3 observer could display the positions produced by this simulation.
 
@@ -54,3 +61,15 @@ Read `Store.step`, `Store.submit`, `Store._transition`, `cli/soak.py`, `cli/app.
 Inject each fault, reopen the database, and retry the same stable request ID. Compare final positions, activities, needs and ordered events with an uninterrupted control. Replay the recorded decisions into a fresh copy of the fixture and compare again. Include a duplicate request check for exactly one crossing. In the administrator terminal show actor, room, coordinates and movement outcome. Document a runnable mock demo using the existing CLI.
 
 Finish with `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -p no:cacheprovider --basetemp data/<fresh-directory>` (substitute a new directory name), and `git diff --check`. Include legacy persistence, architecture and M2b social/creative tests in the full run. Report results against backlog item M2c.
+
+## Implementation evidence — 2026-12-08
+
+All four tasks are implemented on `feat/m2c`. Loading checks passed before grid routing;
+the 12 loading/routing tests passed before scheduler changes. The final suite passes 381
+tests, including 30 M2c tests and legacy architecture, persistence and M2b regressions.
+Ruff lint/format and diff checks pass. Hard process exits before/after commits at ticks 2,
+4 and 5, stable-ID retries and recorded-decision replay match the uninterrupted control.
+The 1,000-decision M2c mock run preserves tile invariants and replays state and events exactly.
+The CLI demo ran 80 decisions, then reopened and resumed for 20; replay matches at tick 87.
+See [M2C.md](../M2C.md) for commands, costs and limits. These are mock-based implementation
+results, not lead acceptance, real-model movement measurements or Phase 3 authorization.

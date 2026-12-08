@@ -1,7 +1,7 @@
 """World types; no persistence, UI or provider dependencies.
 
-M2a fields all default to values that reproduce M1 behaviour, so M1 checkpoints load and replay
-unchanged. M2a-only semantics are switched on by `rules_version == M2A_VERSION`, never by data.
+Later fields default to values that let historical checkpoints load and replay unchanged.
+Rules versions, rather than the presence of optional data, enable each milestone's semantics.
 """
 
 from dataclasses import dataclass, field
@@ -11,6 +11,28 @@ COGNITION_VERSION = "m1b1-1"
 CONVERSATION_VERSION = "m1b2-1"
 M2A_VERSION = "m2a-1"
 M2B_VERSION = "m2b-1"
+M2C_VERSION = "m2c-1"
+
+
+@dataclass(frozen=True)
+class Position:
+    x: int
+    y: int
+
+
+@dataclass
+class Grid:
+    width: int
+    height: int
+    blocked: list[Position] = field(default_factory=list)
+    doorways: dict[str, Position] = field(default_factory=dict)
+
+    def walkable(self, position: Position) -> bool:
+        return (
+            0 <= position.x < self.width
+            and 0 <= position.y < self.height
+            and position not in self.blocked
+        )
 
 
 @dataclass(frozen=True)
@@ -95,6 +117,7 @@ class Room:
     neighbors: list[str]
     food: int
     travel: dict[str, int] = field(default_factory=dict)  # neighbor -> ticks; else move_ticks
+    grid: Grid | None = None
 
 
 @dataclass
@@ -104,6 +127,7 @@ class Activity:
     end_tick: int
     target: str | None = None
     work: "Work | None" = None
+    blocked_attempts: int = 0
 
 
 @dataclass
@@ -124,6 +148,7 @@ class Inhabitant:
     leisure: int = 70
     hobbies: list[str] = field(default_factory=list)
     history: dict[str, list[list[Claim]]] = field(default_factory=dict)
+    position: Position | None = None
 
 
 @dataclass

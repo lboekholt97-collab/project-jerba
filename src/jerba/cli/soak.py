@@ -13,6 +13,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from jerba.adapters.sqlite.store import Store
+from jerba.domain import tiles
 from jerba.domain.world import World
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.observations import Observation, observe
@@ -34,6 +35,9 @@ def run_loop(
     """Step until the step count or monotonic deadline; pause flag holds without stepping."""
     sleep = sleep or time.sleep  # resolved per call so tests and signal handling can replace it
     done, announced = 0, False
+    event_sequence = store.connection.execute(
+        "SELECT COALESCE(MAX(sequence), 0) FROM events"
+    ).fetchone()[0]
     while (steps is None or done < steps) and (deadline is None or time.monotonic() < deadline):
         if store.paused():
             if not announced:
@@ -45,6 +49,20 @@ def run_loop(
         result = store.step(provider, needs=needs)
         done += 1
         out(f"tick {result.tick}: {result.actor} {result.action} [{result.action_id}]")
+        world = store.state()
+        if tiles.enabled(world):
+            rows = store.connection.execute(
+                "SELECT sequence, body FROM events WHERE sequence>? ORDER BY sequence",
+                (event_sequence,),
+            )
+            for sequence, body in rows:
+                event_sequence = sequence
+                event = json.loads(body)
+                if event["action"] == "move" and event["kind"] in {"completed", "movement_failed"}:
+                    out(f"tick {event['tick']}: {event['actor']} {event['room']} {event['kind']}")
+            for actor in sorted(world.inhabitants.values(), key=lambda a: a.id):
+                p = actor.position
+                out(f"  {actor.id}: {actor.room} ({p.x},{p.y})")
         sleep(delay)
     return done
 

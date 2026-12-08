@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from jerba.domain import items, living, routes
+from jerba.domain import items, living, routes, tiles
 from jerba.domain.cognition import retrieve
 from jerba.domain.conversations import current, invite_allowed
 from jerba.domain.world import (
@@ -145,7 +145,14 @@ def observe(world: World, actor_id: str) -> Observation:
         actor.energy,
         room.food,
         actor.private_note,
-        tuple(sorted(r for r in room.neighbors if can_enter(world, actor_id, r))),
+        tuple(
+            sorted(
+                r
+                for r in room.neighbors
+                if can_enter(world, actor_id, r)
+                and (not tiles.enabled(world) or tiles.exit_path(world, actor_id, r) is not None)
+            )
+        ),
         tuple(sorted(a.name for a in world.inhabitants.values() if present(world, actor, a))),
         world.cognition_version is not None,
         actor.goal,

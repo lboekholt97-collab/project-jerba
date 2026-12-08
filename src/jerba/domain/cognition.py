@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from jerba.domain import items, routes
-from jerba.domain.world import M2B_VERSION, Event, Goal, Memory, World, can_enter
+from jerba.domain.world import M2B_VERSION, M2C_VERSION, Event, Goal, Memory, World, can_enter
 
 MEMORY_LIMIT = 32
 RETRIEVAL_LIMIT = 5
@@ -17,7 +17,7 @@ def remember(world: World, event: Event) -> None:
     private = event.kind == "rejected" or event.kind.startswith("goal_")
     memory = Memory(
         f"{event.action_id}:{event.kind}"
-        + (f":{event.actor}" if world.rules_version == M2B_VERSION else ""),
+        + (f":{event.actor}" if world.rules_version in {M2B_VERSION, M2C_VERSION} else ""),
         event.tick,
         event.actor,
         event.kind,
@@ -102,6 +102,7 @@ def update_goal(world: World, actor_id: str, completed: Event | None = None) -> 
     needed = {"visit": "move", "eat": "eat", "rest": "sleep"}[goal.kind]
     if (
         completed is not None
+        and completed.kind == "completed"
         and completed.action == needed
         and completed.room == goal.target
         and world.tick <= goal.deadline_tick

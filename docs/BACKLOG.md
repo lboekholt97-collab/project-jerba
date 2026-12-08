@@ -1,6 +1,16 @@
 # Prioritized backlog
 
-Current delivery: **M2b implemented**, all six steps approved by the lead on 2026-12-07
+Current delivery: **M2c implemented**, authorized by the lead on 2026-12-08 from
+commit `f19b395`'s four-task handoff. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md)
+and [M2C.md](M2C.md) for grid validation, deterministic walking, bounded blocking, private
+feedback, atomic restart/replay evidence and the runnable mock demo. Ruff lint/format and
+diff checks pass; 381 tests pass, including 30 M2c tests and a 1,000-decision mock replay.
+Acceptance remains the
+lead's decision. No graphics, later-phase implementation, push or merge is authorized.
+
+Previous M2b delivery checkpoint:
+
+**M2b implemented**, all six steps approved by the lead on 2026-12-07
 ([ADR 0008](decisions/0008-m2b-time-leisure-social.md)). Dutch world language, gifts, deterministic
 day/time and leisure, bounded per-partner conversation history, invited shared meals, unique
 drawings/beats/paper crafts and safe SVG/WAV/gallery exports are built. Guide: [M2B.md](M2B.md).
@@ -9,7 +19,8 @@ transactions. Real-model atelier: 12 decisions + 5 design calls, 0 failures, 3 f
 Seeded dialogue: 24/24 Dutch, 0 failures, p95 1732 ms (proposed 1177.2 ms goal NOT met),
 16 distinct texts; repetition and invented claims remain. Seeded meal: model accepted,
 2 food units consumed, replay equal. No long-run or general behavioral-quality claim.
-The lead requested all open work integrated into main; M2c and later work remain unapproved.
+The lead requested that delivery integrated into main; at that checkpoint M2c and later work
+were unapproved. The subsequent M2c authorization is recorded above.
 
 Historical M2a implementation checkpoint (superseded by this delivery):
 
@@ -158,7 +169,8 @@ See RUN_BENCHMARK.md.
 | M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
 | M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Implemented; rehearsal and shortened restart soak analyzed (M2A.md). Two-hour criterion not met; lead declines longer run. Closure pending. |
 | M2b | 2 | Dutch, gifts, time, leisure, shared meals, history, creative works | Implemented; see M2B.md for tests and measured limitations. |
-| Later | 2+ | M2c tiles; five inhabitants, visual world, economy, advanced creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
+| M2c | 2 | Headless tiles, walking, doorway contention and recovery | Implemented under ADR 0009; see M2C.md for checks and limitations. Lead acceptance pending. |
+| Later | 3+ | Five inhabitants, visual world, economy, advanced creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants
 

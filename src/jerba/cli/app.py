@@ -14,7 +14,7 @@ from jerba.adapters.providers.mock import MockProvider
 from jerba.adapters.sampling import Sampler
 from jerba.adapters.sqlite.store import Store
 from jerba.cli.soak import build_report, render, run_loop
-from jerba.domain import items, living
+from jerba.domain import items, living, tiles
 from jerba.domain.world import CONVERSATION_VERSION
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.needs import urgent_action
@@ -31,6 +31,8 @@ def status(store: Store) -> str:
         milestone = "M2a"
     if living.enabled(world):
         milestone = "M2b"
+    if tiles.enabled(world):
+        milestone = "M2c"
     lines = [f"{milestone} ADMIN | tick {world.tick} | beslissingen {world.decisions}"]
     if living.enabled(world):
         day, minute, period = living.clock(world)
@@ -40,9 +42,30 @@ def status(store: Store) -> str:
     for actor in sorted(world.inhabitants.values(), key=lambda a: a.id):
         activity = actor.activity
         doing = f"{activity.kind} tot tick {activity.end_tick}" if activity else "vrij"
+        position = f" ({actor.position.x},{actor.position.y})" if actor.position else ""
         lines.append(
-            f"{actor.name}: {actor.room} | honger {actor.hunger} | energie {actor.energy} | {doing}"
+            f"{actor.name}: {actor.room}{position} | honger {actor.hunger} | "
+            f"energie {actor.energy} | {doing}"
         )
+        if tiles.enabled(world):
+            if activity and activity.kind == "move":
+                lines.append(
+                    f"  Onderweg naar {activity.target}; blokkades {activity.blocked_attempts}/3"
+                )
+            last = store.connection.execute(
+                "SELECT body FROM events WHERE actor=? ORDER BY sequence DESC", (actor.id,)
+            )
+            movement = next(
+                (
+                    e
+                    for row in last
+                    if (e := json.loads(row[0]))["action"] == "move"
+                    and e["kind"] in {"completed", "movement_failed"}
+                ),
+                None,
+            )
+            if movement:
+                lines.append(f"  Beweging: {movement['kind']} op tick {movement['tick']}")
         if world.cognition_version:
             goal = actor.goal
             description = f"{goal.kind} {goal.target} ({goal.status})" if goal else "geen"

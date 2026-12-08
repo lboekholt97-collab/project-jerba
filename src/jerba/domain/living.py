@@ -2,13 +2,22 @@
 
 from jerba.domain import conversations, items
 from jerba.domain.cognition import remember
-from jerba.domain.world import M2B_VERSION, Activity, Event, MealInvitation, Work, World, can_enter
+from jerba.domain.world import (
+    M2B_VERSION,
+    M2C_VERSION,
+    Activity,
+    Event,
+    MealInvitation,
+    Work,
+    World,
+    can_enter,
+)
 
 NEW_ACTIONS = {"give", "leisure", "create", "meal_invite", "meal_accept", "meal_decline"}
 
 
 def enabled(world: World) -> bool:
-    return world.rules_version == M2B_VERSION
+    return world.rules_version in {M2B_VERSION, M2C_VERSION}
 
 
 def clock(world: World) -> tuple[int, int, str]:

@@ -4,10 +4,11 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from jerba.domain import conversations, items, living
+from jerba.domain import conversations, items, living, tiles
 from jerba.domain.cognition import goal_allowed, remember, start_goal, update_goal
 from jerba.domain.world import Activity, Event, MealInvitation, Work, World, can_enter
 from jerba.engine.actions import TRANSFERS, Action
+from jerba.engine.movement import advance as advance_walk
 
 
 @dataclass(frozen=True)
@@ -24,7 +25,7 @@ def prepare(world: World) -> tuple[str, list[Event]]:
     """Advance only when all actors are busy; finish ties in stable actor order."""
     events: list[Event] = []
     actors = sorted(world.inhabitants)
-    if all(a.activity is not None for a in world.inhabitants.values()):
+    while all(a.activity is not None for a in world.inhabitants.values()):
         due = min(a.activity.end_tick for a in world.inhabitants.values() if a.activity)
         elapsed = due - world.tick
         rules = world.rules
@@ -34,7 +35,7 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             actor.hunger = min(100, actor.hunger + elapsed * rules.hunger_per_tick)
             if actor.activity is None or actor.activity.kind != "sleep":
                 moving = actor.activity is not None and actor.activity.kind == "move"
-                extra = rules.move_energy_extra if moving else 0
+                extra = rules.move_energy_extra if moving and not tiles.enabled(world) else 0
                 actor.energy = max(0, actor.energy - elapsed * (rules.energy_per_tick + extra))
         items.restock(world, world.tick, due)
         world.tick = due
@@ -42,6 +43,16 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             actor = world.inhabitants[actor_id]
             activity = actor.activity
             if activity is None or activity.end_tick != due:
+                continue
+            if activity.kind == "move" and tiles.enabled(world):
+                movement = advance_walk(world, actor_id)
+                events.append(movement)
+                if movement.kind in {"movement_step", "movement_wait"}:
+                    continue
+                remember(world, movement)
+                if movement.kind == "completed":
+                    events.extend(update_goal(world, actor_id, movement))
+                actor.activity = None
                 continue
             if activity.kind == "move":
                 assert activity.target is not None
@@ -72,16 +83,25 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             remember(world, completed)
             events.extend(update_goal(world, actor_id, completed))
             actor.activity = None
-    events.extend(conversations.refresh(world))
-    if living.enabled(world):
-        events.extend(living.refresh(world))
-    for actor_id in actors:
-        events.extend(update_goal(world, actor_id))
+        # A tile attempt may leave every actor busy. Timed social state must still be
+        # refreshed at each due tick, identically in consultation, commit and replay.
+        events.extend(_refresh(world, actors))
+    events.extend(_refresh(world, actors))
     for offset in range(len(actors)):
         index = (world.cursor + offset) % len(actors)
         if world.inhabitants[actors[index]].activity is None:
             return actors[index], events
     raise RuntimeError("No decision opportunity")
+
+
+def _refresh(world: World, actors: list[str]) -> list[Event]:
+    events = []
+    events.extend(conversations.refresh(world))
+    if living.enabled(world):
+        events.extend(living.refresh(world))
+    for actor_id in actors:
+        events.extend(update_goal(world, actor_id))
+    return events
 
 
 def legal(world: World, actor_id: str, action: Action) -> bool:
@@ -116,8 +136,13 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
     if action.goal and not goal_allowed(world, actor_id, action.goal.kind, action.goal.target):
         return False
     if action.kind == "move":
-        return action.target in world.rooms[actor.room].neighbors and can_enter(
-            world, actor_id, action.target
+        return (
+            action.target in world.rooms[actor.room].neighbors
+            and can_enter(world, actor_id, action.target)
+            and (
+                not tiles.enabled(world)
+                or tiles.exit_path(world, actor_id, action.target) is not None
+            )
         )
     if action.kind in TRANSFERS:
         assert action.target is not None and action.item is not None and action.quantity
@@ -222,7 +247,11 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         duration = 1
     elif action.kind == "move":
         assert action.target is not None
-        duration = world.rooms[actor.room].travel.get(action.target, world.rules.move_ticks)
+        duration = (
+            1
+            if tiles.enabled(world)
+            else world.rooms[actor.room].travel.get(action.target, world.rules.move_ticks)
+        )
     else:
         duration = getattr(world.rules, f"{action.kind}_ticks")
     if action.kind != "meal_accept":

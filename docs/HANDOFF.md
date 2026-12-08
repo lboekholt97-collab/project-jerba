@@ -1,4 +1,22 @@
-# Overdracht na M2b
+# Overdracht na M2c
+
+Bijgewerkt op 8 december 2026. De lead heeft de vier M2c-implementatiestappen uit commit
+`f19b395` op 8 december opgedragen. Die autorisatie staat in
+[ADR 0009](decisions/0009-m2c-tile-movement-proposal.md); acceptatie is nog een apart besluit.
+
+- M2c is gebouwd op `feat/m2c`: versie `m2c`, regels `m2c-1`, uitsluitend headless.
+- Nieuwe fictieve fixture `config/m2c_demo.json`; begin met een nieuwe database.
+- Grids, posities, vaste BFS-volgorde, lopen per tick, drie opeenvolgende blokkades,
+  toegangscontrole bij oversteken en atomair herstel/replay zijn geïmplementeerd.
+- De beheerderterminal toont kamer, coördinaten, lopende bestemming en bewegingsuitkomst.
+- Handleiding, exacte regels, bewijs en beperkingen: [M2C.md](M2C.md).
+- Checks op 8 december: Ruff lint/format en diff-controle geslaagd, 381 tests geslaagd;
+  30 M2c-tests inclusief harde procesexit, dubbele requests en 1.000 mockbeslissingen/replay.
+  CLI: 80 beslissingen + heropenen en 20 hervatten, replay gelijk op tick 87.
+- Volgende stap: lead beoordeelt M2c. Push/merge en Phase 3 zijn niet geautoriseerd.
+  De onderstaande M2b-meetgrenzen blijven gelden; M2c voegt geen echte-modelsoak toe.
+
+## Historische overdracht na M2b
 
 Bijgewerkt op 7 december 2026. Lees AGENTS.md, PROJECT_PLAN.md, docs/PHASE_0.md en
 [ADR 0008](decisions/0008-m2b-time-leisure-social.md) voor de autorisatie en invarianten.
@@ -33,8 +51,9 @@ De lead autoriseerde na M2b alle open branches naar main te brengen. De werkbran
 Controleer altijd de actuele refs/status voor nieuwe Git-operaties. Deze leveringsopdracht
 is geen algemene autorisatie voor latere merges of pushes.
 
-M2c-tegels en latere fases zijn **niet goedgekeurd**. Eerst een volgende opdracht van de
-lead; geen automatische uitbreiding naar graphics, echte profielen, economie of vrije constructie.
+Op dit historische M2b-checkpoint waren M2c-tegels en latere fases **niet goedgekeurd**.
+Eerst een volgende opdracht van de lead; geen automatische uitbreiding naar graphics,
+echte profielen, economie of vrije constructie.
 
 Checks op deze machine: `uv run ruff check .`, `uv run ruff format --check .`,
 `uv run pytest -p no:cacheprovider --basetemp data/<nieuwe-map>`, `git diff --check`.

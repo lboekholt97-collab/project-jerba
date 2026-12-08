@@ -9,11 +9,14 @@ from jerba.domain.world import (
     CONVERSATION_VERSION,
     M2A_VERSION,
     M2B_VERSION,
+    M2C_VERSION,
     RULES_VERSION,
     Container,
+    Grid,
     Household,
     Inhabitant,
     ItemKind,
+    Position,
     Restock,
     Room,
     Rules,
@@ -32,6 +35,26 @@ class Boundary(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class PositionConfig(Boundary):
+    x: Annotated[int, Field(ge=0, le=63)]
+    y: Annotated[int, Field(ge=0, le=63)]
+
+
+class GridConfig(Boundary):
+    width: Annotated[int, Field(ge=1, le=64)]
+    height: Annotated[int, Field(ge=1, le=64)]
+    blocked: list[PositionConfig] = Field(default_factory=list, max_length=4096)
+    doorways: dict[Identifier, PositionConfig] = Field(default_factory=dict)
+
+    def grid(self) -> Grid:
+        return Grid(
+            self.width,
+            self.height,
+            [Position(**p.model_dump()) for p in self.blocked],
+            {key: Position(**p.model_dump()) for key, p in self.doorways.items()},
+        )
+
+
 class RoomConfig(Boundary):
     id: Identifier
     name: Name
@@ -40,6 +63,7 @@ class RoomConfig(Boundary):
     neighbors: list[Identifier]
     food: Quantity = 0
     travel: dict[Identifier, Duration] = Field(default_factory=dict)
+    grid: GridConfig | None = None
 
 
 class InhabitantConfig(Boundary):
@@ -55,6 +79,7 @@ class InhabitantConfig(Boundary):
     hobbies: list[Literal["draw", "beat", "craft", "read"]] = Field(
         default_factory=list, max_length=4
     )
+    position: PositionConfig | None = None
 
 
 class ItemKindConfig(Boundary):
@@ -114,7 +139,7 @@ class RulesConfig(Boundary):
 
 class WorldConfig(Boundary):
     fictional: bool
-    version: Literal["m1", "m2a", "m2b"] = "m1"
+    version: Literal["m1", "m2a", "m2b", "m2c"] = "m1"
     language: Literal["en", "nl"] = "en"
     craft_materials: dict[Identifier, Annotated[int, Field(ge=1, le=5)]] = Field(
         default_factory=dict
@@ -132,11 +157,11 @@ class WorldConfig(Boundary):
     def references(self) -> "WorldConfig":
         if self.version == "m1" and self.language != "en":
             raise ValueError("World language requires M2")
-        if self.version != "m2b" and (
+        if self.version not in {"m2b", "m2c"} and (
             self.craft_materials or any(a.hobbies for a in self.inhabitants)
         ):
             raise ValueError("Hobbies require M2b")
-        if self.version == "m2b":
+        if self.version in {"m2b", "m2c"}:
             kinds = {k.id: k for k in self.items}
             if any(k not in kinds or kinds[k].edible for k in self.craft_materials):
                 raise ValueError("Craft materials must be known non-food items")
@@ -173,7 +198,34 @@ class WorldConfig(Boundary):
         for actor in world.inhabitants.values():
             if not all(can_enter(world, actor.id, room) for room in (actor.room, actor.home)):
                 raise ValueError("Inhabitant must have access to initial room and home")
+        if self.version == "m2c":
+            self._tile_references(world)
         return self
+
+    def _tile_references(self, world: World) -> None:
+        occupied: set[tuple[str, Position]] = set()
+        for room in world.rooms.values():
+            grid = room.grid
+            if (
+                grid is None
+                or len(room.neighbors) != len(set(room.neighbors))
+                or grid.doorways.keys() != set(room.neighbors)
+            ):
+                raise ValueError("M2c requires a grid and paired doorway for every connection")
+            if len(set(grid.blocked)) != len(grid.blocked) or any(
+                not (0 <= p.x < grid.width and 0 <= p.y < grid.height) for p in grid.blocked
+            ):
+                raise ValueError("Blocked coordinates must be unique and in bounds")
+            if any(not grid.walkable(p) for p in grid.doorways.values()):
+                raise ValueError("Doorways must be walkable and in bounds")
+        for actor in world.inhabitants.values():
+            grid = world.rooms[actor.room].grid
+            if actor.position is None or not grid.walkable(actor.position):
+                raise ValueError("M2c starting position must be walkable and in bounds")
+            key = (actor.room, actor.position)
+            if key in occupied:
+                raise ValueError("Duplicate starting occupancy")
+            occupied.add(key)
 
     def _m2a_references(self) -> None:
         if not self.conversations:
@@ -216,9 +268,20 @@ class WorldConfig(Boundary):
             rules_version = M2A_VERSION
         elif self.version == "m2b":
             rules_version = M2B_VERSION
+        elif self.version == "m2c":
+            rules_version = M2C_VERSION
         return World(
-            rooms={r.id: Room(**r.model_dump()) for r in self.rooms},
-            inhabitants={a.id: Inhabitant(**a.model_dump()) for a in self.inhabitants},
+            rooms={
+                r.id: Room(**r.model_dump(exclude={"grid"}), grid=r.grid.grid() if r.grid else None)
+                for r in self.rooms
+            },
+            inhabitants={
+                a.id: Inhabitant(
+                    **a.model_dump(exclude={"position"}),
+                    position=Position(**a.position.model_dump()) if a.position else None,
+                )
+                for a in self.inhabitants
+            },
             rules=Rules(**self.rules.model_dump()),
             cognition_version=version if self.cognition else None,
             rules_version=rules_version,
