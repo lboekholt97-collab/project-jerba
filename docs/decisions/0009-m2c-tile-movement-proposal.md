@@ -1,5 +1,16 @@
 # M2c proposal for movement within rooms
 
+Current status: accepted by the technical lead on 2026-12-08 with the amendment:
+"dont block each other. It's not an important part. The important part is the simulation."
+Inhabitants can share tiles and pass through each other, including at doorways. Static blocked
+tiles and room permissions still apply. New runs use explicit `rules_version: m2c-2` in the
+M2c configuration. Historical configurations without that field and existing `m2c-1`
+checkpoints retain their original blocking rules for exact replay. Start a new database for
+the amended fixture; do not silently change the rules of an existing run. This accepts the
+headless M2c milestone with that scope change; it does not authorize Phase 3, push or merge.
+
+## Original authorization and implementation record
+
 Status: implementation authorized by the technical lead on 2026-12-08 with the instruction
 to take commit `f19b395`'s handoff and implement it. Acceptance remains subject to evidence below.
 The authorization covers all four headless M2c increments and their stated defaults: one tick
@@ -73,3 +84,12 @@ The 1,000-decision M2c mock run preserves tile invariants and replays state and 
 The CLI demo ran 80 decisions, then reopened and resumed for 20; replay matches at tick 87.
 See [M2C.md](../M2C.md) for commands, costs and limits. These are mock-based implementation
 results, not lead acceptance, real-model movement measurements or Phase 3 authorization.
+
+The acceptance amendment above supersedes the original actor-collision, unique tile occupancy
+and three-block requirements for new runs. Original blocking behavior remains regression-tested
+only for historical replay; it is not the intended behavior for the accepted current fixture.
+
+The amendment passes 385 tests, including 34 M2c tests, Ruff lint/format and diff checks.
+A fresh 100-decision mock demo reopened after decision 80, reached tick 83 and replayed
+exactly: 50 completed walks, no occupancy waits or movement failures. Both existing
+`m2c-1` demo databases still replay exactly. No real-model run or new soak was performed.

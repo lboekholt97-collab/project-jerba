@@ -12,6 +12,7 @@ CONVERSATION_VERSION = "m1b2-1"
 M2A_VERSION = "m2a-1"
 M2B_VERSION = "m2b-1"
 M2C_VERSION = "m2c-1"
+M2C_PASS_THROUGH_VERSION = "m2c-2"
 
 
 @dataclass(frozen=True)

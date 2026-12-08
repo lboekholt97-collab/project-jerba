@@ -1,12 +1,13 @@
 # Prioritized backlog
 
-Current delivery: **M2c implemented**, authorized by the lead on 2026-12-08 from
-commit `f19b395`'s four-task handoff. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md)
-and [M2C.md](M2C.md) for grid validation, deterministic walking, bounded blocking, private
-feedback, atomic restart/replay evidence and the runnable mock demo. Ruff lint/format and
-diff checks pass; 381 tests pass, including 30 M2c tests and a 1,000-decision mock replay.
-Acceptance remains the
-lead's decision. No graphics, later-phase implementation, push or merge is authorized.
+Current delivery: **M2c accepted with pass-through inhabitants** by the lead on 2026-12-08.
+The lead prioritizes simulation over actor collisions: new `m2c-2` worlds permit shared tiles,
+including doorways. Walls and permissions still apply. Original `m2c-1` runs keep their rules
+for replay. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md) and [M2C.md](M2C.md).
+The original implementation passed 381 tests; the accepted amendment passes 385 tests
+(34 M2c tests), Ruff lint/format and diff checks. Commands and evidence are in the guide.
+Next proposal: [Phase 3 observer](decisions/0010-phase3-observer-proposal.md).
+No graphics, later-phase implementation, push or merge is authorized.
 
 Previous M2b delivery checkpoint:
 
@@ -169,7 +170,7 @@ See RUN_BENCHMARK.md.
 | M1-6 | 1 | Demo and soak | Acceptance below passes before any five-person or graphical work. Closed with deviations (ADR 0006). |
 | M2a | 2 | Items, inventories, ownership, households, food supply, ADR 0006 rules | Implemented; rehearsal and shortened restart soak analyzed (M2A.md). Two-hour criterion not met; lead declines longer run. Closure pending. |
 | M2b | 2 | Dutch, gifts, time, leisure, shared meals, history, creative works | Implemented; see M2B.md for tests and measured limitations. |
-| M2c | 2 | Headless tiles, walking, doorway contention and recovery | Implemented under ADR 0009; see M2C.md for checks and limitations. Lead acceptance pending. |
+| M2c | 2 | Headless tiles, pass-through walking and recovery | Accepted with the no-collision amendment in ADR 0009; see M2C.md. |
 | Later | 3+ | Five inhabitants, visual world, economy, advanced creation, private website | Re-plan one phase at a time; no implementation authorization implied. |
 
 ## First small implementation milestone: M1, two persistent inhabitants

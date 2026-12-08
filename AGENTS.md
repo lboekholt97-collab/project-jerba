@@ -2,7 +2,7 @@
 
 ## Scope and authority
 - Read PROJECT_PLAN.md and docs/PHASE_0.md before changing the project.
-- M1 (M1a, M1b.1, M1b.2, M1c) is merged and closed with deviations (ADR 0006). M2a and all six M2b steps are implemented; approval and evidence limits are in ADR 0007 and ADR 0008. The lead authorized that delivery of all open branches to main on 2026-12-07. The lead authorized implementation of all four headless M2c increments on 2026-12-08 (ADR 0009). M2c acceptance, later phases and any new push or merge remain separate decisions. Next steps are in docs/HANDOFF.md.
+- M1 (M1a, M1b.1, M1b.2, M1c) is merged and closed with deviations (ADR 0006). M2a and all six M2b steps are implemented; approval and evidence limits are in ADR 0007 and ADR 0008. The lead authorized that delivery of all open branches to main on 2026-12-07. The lead accepted headless M2c on 2026-12-08 with pass-through inhabitants (ADR 0009, rules m2c-2); actor collisions remain only for historical m2c-1 replay. Later phases and any new push or merge require separate authorization. Next steps are in docs/HANDOFF.md.
 - The technical lead owns product scope and major architecture decisions. Record proposals and approvals in docs/decisions; never describe a proposal as accepted.
 - Work in small, reviewable increments. Do not introduce paid services, publish private data, or perform destructive operations without authorization.
 - Use one implementation agent by default. Parallel agents require explicit authorization and separate ownership.

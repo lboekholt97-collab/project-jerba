@@ -9,6 +9,7 @@ from jerba.domain.world import (
     CONVERSATION_VERSION,
     M2A_VERSION,
     M2B_VERSION,
+    M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
     RULES_VERSION,
     Container,
@@ -140,6 +141,8 @@ class RulesConfig(Boundary):
 class WorldConfig(Boundary):
     fictional: bool
     version: Literal["m1", "m2a", "m2b", "m2c"] = "m1"
+    # Absent in original configurations: preserve their rules when replaying them.
+    rules_version: Literal["m2c-1", "m2c-2"] | None = None
     language: Literal["en", "nl"] = "en"
     craft_materials: dict[Identifier, Annotated[int, Field(ge=1, le=5)]] = Field(
         default_factory=dict
@@ -155,6 +158,8 @@ class WorldConfig(Boundary):
 
     @model_validator(mode="after")
     def references(self) -> "WorldConfig":
+        if self.rules_version is not None and self.version != "m2c":
+            raise ValueError("Explicit movement rules require version m2c")
         if self.version == "m1" and self.language != "en":
             raise ValueError("World language requires M2")
         if self.version not in {"m2b", "m2c"} and (
@@ -223,7 +228,7 @@ class WorldConfig(Boundary):
             if actor.position is None or not grid.walkable(actor.position):
                 raise ValueError("M2c starting position must be walkable and in bounds")
             key = (actor.room, actor.position)
-            if key in occupied:
+            if world.rules_version != M2C_PASS_THROUGH_VERSION and key in occupied:
                 raise ValueError("Duplicate starting occupancy")
             occupied.add(key)
 
@@ -269,7 +274,7 @@ class WorldConfig(Boundary):
         elif self.version == "m2b":
             rules_version = M2B_VERSION
         elif self.version == "m2c":
-            rules_version = M2C_VERSION
+            rules_version = self.rules_version or M2C_VERSION
         return World(
             rooms={
                 r.id: Room(**r.model_dump(exclude={"grid"}), grid=r.grid.grid() if r.grid else None)

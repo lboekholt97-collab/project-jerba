@@ -2,18 +2,25 @@
 
 Bijgewerkt op 8 december 2026. De lead heeft de vier M2c-implementatiestappen uit commit
 `f19b395` op 8 december opgedragen. Die autorisatie staat in
-[ADR 0009](decisions/0009-m2c-tile-movement-proposal.md); acceptatie is nog een apart besluit.
+[ADR 0009](decisions/0009-m2c-tile-movement-proposal.md). De lead heeft M2c daarna geaccepteerd
+met de wijziging dat inwoners elkaar niet blokkeren: de simulatie is belangrijker.
 
-- M2c is gebouwd op `feat/m2c`: versie `m2c`, regels `m2c-1`, uitsluitend headless.
+- M2c is gebouwd op `feat/m2c`; wijziging op `fix/m2c-pass-through`. Nieuwe fixture: versie
+  `m2c`, expliciete `rules_version: m2c-2`, uitsluitend headless.
 - Nieuwe fictieve fixture `config/m2c_demo.json`; begin met een nieuwe database.
-- Grids, posities, vaste BFS-volgorde, lopen per tick, drie opeenvolgende blokkades,
-  toegangscontrole bij oversteken en atomair herstel/replay zijn geïmplementeerd.
+- Grids, posities, vaste BFS-volgorde, lopen per tick, toegangscontrole bij oversteken en
+  atomair herstel/replay zijn geïmplementeerd. Inwoners mogen dezelfde tegel delen; alleen
+  statische obstakels en toegangsrechten begrenzen lopen. Oude `m2c-1`-databases behouden
+  de oorspronkelijke botsingsregels en blijven replaybaar. Start voor de wijziging een nieuwe database.
 - De beheerderterminal toont kamer, coördinaten, lopende bestemming en bewegingsuitkomst.
 - Handleiding, exacte regels, bewijs en beperkingen: [M2C.md](M2C.md).
-- Checks op 8 december: Ruff lint/format en diff-controle geslaagd, 381 tests geslaagd;
-  30 M2c-tests inclusief harde procesexit, dubbele requests en 1.000 mockbeslissingen/replay.
-  CLI: 80 beslissingen + heropenen en 20 hervatten, replay gelijk op tick 87.
-- Volgende stap: lead beoordeelt M2c. Push/merge en Phase 3 zijn niet geautoriseerd.
+- Checks na de wijziging: Ruff lint/format en diff-controle geslaagd, 385 tests geslaagd;
+  34 M2c-tests inclusief harde procesexit, dubbele requests en 1.000 mockbeslissingen/replay.
+  Nieuwe CLI-proef: 80 beslissingen + heropenen en 20 hervatten, replay gelijk op tick 83;
+  50 aankomsten, geen wachtende of mislukte bewegingen. Oude demo's blijven exact replaybaar.
+- Volgende voorstel: een kleine lokale visuele observer, zie
+  [ADR 0010](decisions/0010-phase3-observer-proposal.md). Push/merge en Phase 3-implementatie
+  zijn niet geautoriseerd.
   De onderstaande M2b-meetgrenzen blijven gelden; M2c voegt geen echte-modelsoak toe.
 
 ## Historische overdracht na M2b

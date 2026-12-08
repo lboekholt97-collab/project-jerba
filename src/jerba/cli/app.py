@@ -49,9 +49,12 @@ def status(store: Store) -> str:
         )
         if tiles.enabled(world):
             if activity and activity.kind == "move":
-                lines.append(
-                    f"  Onderweg naar {activity.target}; blokkades {activity.blocked_attempts}/3"
+                detail = (
+                    f"; blokkades {activity.blocked_attempts}/3"
+                    if tiles.blocking(world)
+                    else "; inwoners lopen door elkaar heen"
                 )
+                lines.append(f"  Onderweg naar {activity.target}{detail}")
             last = store.connection.execute(
                 "SELECT body FROM events WHERE actor=? ORDER BY sequence DESC", (actor.id,)
             )

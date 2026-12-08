@@ -2,12 +2,17 @@
 
 from collections import deque
 
-from jerba.domain.world import M2C_VERSION, Grid, Position, World
+from jerba.domain.world import M2C_PASS_THROUGH_VERSION, M2C_VERSION, Grid, Position, World
 
 BLOCK_LIMIT = 3
 
 
 def enabled(world: World) -> bool:
+    return world.rules_version in {M2C_VERSION, M2C_PASS_THROUGH_VERSION}
+
+
+def blocking(world: World) -> bool:
+    """Retain actor collisions only for replaying the original M2c rules."""
     return world.rules_version == M2C_VERSION
 
 

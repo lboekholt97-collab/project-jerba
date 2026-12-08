@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from jerba.adapters.providers.mock import MockProvider
 from jerba.adapters.sqlite.store import Store
 from jerba.domain import items, living, tiles
-from jerba.domain.world import M2C_VERSION, Activity, Grid, Position, Room
+from jerba.domain.world import M2C_PASS_THROUGH_VERSION, M2C_VERSION, Activity, Grid, Position, Room
 from jerba.engine.configuration import WorldConfig
 from jerba.engine.observations import observe
 from jerba.engine.simulation import apply, prepare
@@ -26,6 +26,7 @@ def walk_config():
         {
             "fictional": True,
             "version": "m2c",
+            "rules_version": "m2c-2",
             "cognition": True,
             "conversations": True,
             "rules": {"move_energy_extra": 1},
@@ -75,7 +76,8 @@ def assert_tiles(world):
     for actor in world.inhabitants.values():
         assert world.rooms[actor.room].grid.walkable(actor.position)
         key = (actor.room, actor.position)
-        assert key not in occupied
+        if tiles.blocking(world):
+            assert key not in occupied
         occupied.add(key)
 
 
@@ -93,11 +95,18 @@ def tiled_config():
     return WorldConfig.model_validate_json(Path("config/m2c_demo.json").read_text(encoding="utf-8"))
 
 
+@pytest.fixture
+def legacy_walk_config(walk_config):
+    raw = walk_config.model_dump()
+    raw.pop("rules_version")
+    return WorldConfig.model_validate(raw)
+
+
 def test_tiled_fixture_round_trip_and_inherits_m2b(tiled_config, tmp_path):
     path = tmp_path / "tiles.db"
     with Store(path, tiled_config) as store:
         expected = asdict(store.state())
-        assert store.state().rules_version == M2C_VERSION
+        assert store.state().rules_version == M2C_PASS_THROUGH_VERSION
         assert items.enabled(store.state()) and living.enabled(store.state())
         assert store.state().inhabitants["mira"].position == Position(0, 1)
     with Store(path, tiled_config) as store:
@@ -113,6 +122,7 @@ def test_reject_invalid_tiles(tiled_config, problem):
     if problem == "blocked":
         raw["inhabitants"][0]["position"] = dict(room["grid"]["blocked"][0])
     elif problem == "duplicate":
+        raw["rules_version"] = M2C_VERSION  # original worlds reject duplicate starts
         raw["inhabitants"][1]["position"] = raw["inhabitants"][0]["position"]
     elif problem == "doorway":
         room["grid"]["doorways"]["noord_woonkamer"] = {"x": 5, "y": 0}
@@ -213,8 +223,8 @@ def test_unreachable_exit_rejects_without_starting_walk(walk_config):
     assert world.inhabitants["mira"].activity.kind == "wait"
 
 
-def test_contested_entry_sorted_order_and_three_block_limit(walk_config):
-    world = walk_config.world()
+def test_legacy_contested_entry_sorted_order_and_three_block_limit(legacy_walk_config):
+    world = legacy_walk_config.world()
     world.rooms["autre"] = Room(
         "autre",
         "Other",
@@ -250,8 +260,8 @@ def test_contested_entry_sorted_order_and_three_block_limit(walk_config):
     assert_tiles(world)
 
 
-def test_progress_resets_consecutive_blocks(walk_config):
-    world = walk_config.world()
+def test_legacy_progress_resets_consecutive_blocks(legacy_walk_config):
+    world = legacy_walk_config.world()
     actor = start_walk(world)
     blocker = world.inhabitants["sam"]
     blocker.room, blocker.position = "atelier", Position(0, 0)
@@ -444,8 +454,8 @@ with Store(Path(sys.argv[1])) as store:
         assert replay.events() == events
 
 
-def test_block_retry_counter_survives_restart(walk_config, tmp_path):
-    raw = walk_config.model_dump()
+def test_legacy_block_retry_counter_survives_restart(legacy_walk_config, tmp_path):
+    raw = legacy_walk_config.model_dump()
     raw["inhabitants"][0]["position"] = {"x": 2, "y": 1}
     raw["inhabitants"][1]["position"] = {"x": 0, "y": 1}
     raw["rules"]["wait_ticks"] = 2
@@ -492,6 +502,94 @@ def test_m2c_1000_mock_decisions_and_recorded_replay(tiled_config, tmp_path):
         assert store.state().works
     with Store(tmp_path / "replay.db", tiled_config) as replay:
         for request in decisions:
+            replay.submit(*request)
+        assert asdict(replay.state()) == expected
+        assert replay.events() == events
+
+
+def test_walk_passes_through_actor_and_occupied_doorway(walk_config):
+    world = walk_config.world()
+    actor = start_walk(world)
+    other = world.inhabitants["sam"]
+    other.room, other.position = "atelier", Position(0, 0)
+    other.activity = Activity("stay", "sleep", 20)
+    # Make the next decision boundary observable without waking the occupant.
+    from copy import deepcopy
+
+    first = deepcopy(world)
+    first.inhabitants["sam"].activity.end_tick = 1
+    _, first_events = prepare(first)
+    assert first.inhabitants["mira"].position == first.inhabitants["sam"].position
+    assert first.inhabitants["mira"].activity.blocked_attempts == 0
+    assert any(e.kind == "movement_step" for e in first_events)
+    # An occupant waiting at the paired entry also cannot prevent arrival.
+    other.room, other.position = "plein", Position(0, 1)
+    _, events = prepare(world)
+    assert world.tick == 5
+    assert actor.room == other.room and actor.position == other.position
+    assert actor.energy == 70 and actor.activity is None
+    assert not any(e.kind in {"movement_wait", "movement_failed"} for e in events)
+    assert_tiles(world)
+
+
+def test_simultaneous_doorway_arrivals_share_tile(walk_config):
+    world = walk_config.world()
+    world.rooms["autre"] = Room(
+        "autre",
+        "Other",
+        True,
+        [],
+        ["plein"],
+        0,
+        grid=Grid(1, 1, doorways={"plein": Position(0, 0)}),
+    )
+    world.rooms["plein"].neighbors.append("autre")
+    world.rooms["plein"].grid.doorways["autre"] = Position(0, 1)
+    mira, sam = world.inhabitants["mira"], world.inhabitants["sam"]
+    mira.position = Position(2, 1)
+    sam.room, sam.position = "autre", Position(0, 0)
+    start_walk(world)
+    assert apply(world, "sam", "sam-walk", '{"kind":"move","target":"plein"}')[0].accepted
+    _, events = prepare(world)
+    assert world.tick == 1
+    assert mira.position == sam.position == Position(0, 1)
+    assert mira.room == sam.room == "plein"
+    assert [e.kind for e in events if e.action == "move"] == ["completed", "completed"]
+    assert mira.energy == sam.energy == 78
+
+
+def test_pass_through_config_allows_shared_start(walk_config):
+    raw = walk_config.model_dump()
+    raw["inhabitants"][1].update(room="atelier", position={"x": 0, "y": 1})
+    assert_tiles(WorldConfig.model_validate(raw).world())
+    raw["rules_version"] = M2C_VERSION
+    with pytest.raises(ValidationError, match="Duplicate starting occupancy"):
+        WorldConfig.model_validate(raw)
+
+
+def test_legacy_rules_replay_without_explicit_version(legacy_walk_config, tmp_path):
+    raw = legacy_walk_config.model_dump()
+    raw.pop("rules_version")
+    raw["inhabitants"][0]["position"] = {"x": 2, "y": 1}
+    raw["inhabitants"][1]["position"] = {"x": 0, "y": 1}
+    config = WorldConfig.model_validate(raw)
+    assert config.world().rules_version == M2C_VERSION
+    assert tiles.blocking(config.world())
+    with Store(tmp_path / "legacy.db", config) as store:
+        store.submit("decision:0", "mira", '{"kind":"move","target":"plein"}')
+        store.submit("decision:1", "sam", '{"kind":"sleep"}')
+        store.submit("decision:2", "mira", '{"kind":"wait"}')
+        expected, events = asdict(store.state()), store.events()
+        requests = store.recorded_decisions()
+        # Older metadata has no rules_version field at all.
+        store.connection.execute(
+            "UPDATE metadata SET value=? WHERE key='initial_config'", (json.dumps(raw),)
+        )
+    with Store(tmp_path / "legacy.db", config) as reopened:
+        assert asdict(reopened.state()) == expected
+        assert any(e["kind"] == "movement_failed" for e in events)
+    with Store(tmp_path / "legacy-replay.db", WorldConfig.model_validate(raw)) as replay:
+        for request in requests:
             replay.submit(*request)
         assert asdict(replay.state()) == expected
         assert replay.events() == events

@@ -1,6 +1,7 @@
 {
   "fictional": true,
   "version": "m2c",
+  "rules_version": "m2c-2",
   "cognition": true,
   "conversations": true,
   "rules": {

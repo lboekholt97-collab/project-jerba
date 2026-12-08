@@ -23,7 +23,7 @@ def advance(world: World, actor_id: str) -> Event:
                 position = None
         destination = activity.target
     if position is not None:
-        if tiles.occupied(world, destination, position, actor_id):
+        if tiles.blocking(world) and tiles.occupied(world, destination, position, actor_id):
             activity.blocked_attempts += 1
             if activity.blocked_attempts < tiles.BLOCK_LIMIT:
                 kind = "movement_wait"
