@@ -19,10 +19,11 @@
     <div class="layout">
       <section class="scene-card" aria-label="Kamerweergave">
         <div class="scene-head"><div><p class="eyebrow" id="access">Kamer</p><h2 id="room-name">Wereld laden…</h2></div>
-          <label class="picker">Kamer wisselen<select id="rooms" disabled></select></label>
+          <label class="picker">Weergave<select id="rooms" disabled></select></label>
         </div>
         <div id="stage"><canvas id="scene" aria-label="Isometrische kamer. Selecteer een inwoner in de lijst onder de kamer."></canvas>
           <div id="bubbles" aria-live="polite"></div></div>
+        <div id="overview" hidden></div>
         <div class="scene-foot"><span id="occupancy">— inwoners in beeld</span><span id="tick">Tick —</span></div>
       </section>
       <aside class="inspector">
@@ -36,7 +37,7 @@
     </div>
     <div class="details">
       <section><h2>Inwoners</h2><div id="roster" aria-label="Kies een inwoner"></div></section>
-      <section><h2>Recent in deze kamer</h2><ol id="feed"></ol></section>
+      <section><h2 id="feed-title">Recent in de wereld</h2><ol id="feed"></ol></section>
     </div>
   </main>
 </body>

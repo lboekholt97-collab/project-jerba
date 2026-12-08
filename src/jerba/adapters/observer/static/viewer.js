@@ -10,7 +10,8 @@ const labels = new Map(Object.entries({
 }));
 const actionLabel = kind => labels.get(kind) || kind || "Vrij";
 const needs = [["hunger","Honger"],["energy","Energie"],["leisure","Vrije tijd"]];
-let world, roomId, selected, following = false, anchors = [], motions = new Map();
+let world, roomId, selected, following = false, overview = true, anchors = new Map(), motions = new Map();
+let tiles = new Map(), tileSignature;
 let speech = new Map(), frame = 0, shownRoom, rosterSignature;
 const roomById = id => world.rooms.find(r => r.id === id);
 const actorById = id => world.actors.find(a => a.id === id);
@@ -60,7 +61,7 @@ function pose(actor, now) {
 
 function selectActor(id) {
   selected = id;
-  roomId = actorById(id).room;
+  if (!overview) roomId = actorById(id).room;
   updateInspector();
   render();
 }
@@ -103,36 +104,91 @@ function updateInspector() {
 }
 
 function showRoom(room) {
-  $("room-name").textContent = room.name;
-  $("rooms").value = room.id;
-  $("access").textContent = room.public ? "Openbare ruimte" : "Privéruimte";
-  const recent = world.events.filter(e => e.room === room.id &&
-    (e.kind === "claim" || e.kind === "started" && e.action !== "say")).slice(-5).reverse();
+  $("room-name").textContent = overview ? "Hele wereld" : room.name;
+  $("rooms").value = overview ? "*" : room.id;
+  $("access").textContent = overview ? "Alle kamers" : room.public ? "Openbare ruimte" : "Privéruimte";
+  $("feed-title").textContent = overview ? "Recent in de wereld" : "Recent in deze kamer";
+  const recent = world.events.filter(e => (overview || e.room === room.id) &&
+    (e.kind === "claim" || e.kind === "started" && e.action !== "say")).slice(overview ? -8 : -5).reverse();
   $("feed").replaceChildren(...recent.map(e => {
     const item = node("li"), who = actorById(e.actor)?.name || e.actor;
     const message = e.kind === "claim" ? "“" + e.text + "”" : actionLabel(e.action);
-    item.append(node("time", "Tick "+e.tick), node("span", who+" · "+message));
+    const where = overview ? " · " + (roomById(e.room)?.name || e.room) : "";
+    item.append(node("time", "Tick "+e.tick), node("span", who+" · "+message+where));
     return item;
   }));
-  if (!recent.length) $("feed").append(node("li", "Geen recente activiteit in deze kamer."));
+  if (!recent.length) {
+    $("feed").append(node("li", overview ? "Geen recente activiteit." : "Geen recente activiteit in deze kamer."));
+  }
+}
+
+// One small canvas per room so the whole world is visible at once. Rebuilt only when
+// the set of rooms changes; sizes follow CSS and each canvas repaints on render().
+function buildOverview() {
+  const signature = world.rooms.map(r => r.id).join();
+  if (signature === tileSignature) return;
+  tileSignature = signature;
+  tiles = new Map();
+  $("overview").replaceChildren(...world.rooms.map(room => {
+    const figure = node("figure", undefined, "tile");
+    const caption = node("button", room.name, "tile-name");
+    caption.type = "button";
+    caption.title = "Alleen " + room.name + " tonen";
+    caption.addEventListener("click", () => chooseView(room.id));
+    const stage = node("div", undefined, "tile-stage");
+    const canvas = node("canvas"), layer = node("div", undefined, "tile-layer");
+    canvas.setAttribute("aria-label", "Isometrische kamer " + room.name);
+    stage.append(canvas, layer);
+    figure.append(caption, stage);
+    canvas.addEventListener("click", e => { const a = hit(e, canvas, room.id); if (a) selectActor(a.id); });
+    canvas.addEventListener("pointermove", e => { canvas.style.cursor = hit(e, canvas, room.id) ? "pointer" : ""; });
+    tiles.set(room.id, {canvas, layer, stage});
+    return figure;
+  }));
+}
+
+function chooseView(value) {
+  following = false;
+  overview = value === "*";
+  if (!overview) roomId = value;
+  updateInspector(); render();
 }
 
 function render() {
   cancelAnimationFrame(frame);
   if (!world) return;
   const now = performance.now(), poses = world.actors.map(a => pose(a,now));
-  if (following) roomId = poses.find(a => a.id === selected).room;
+  if (following && !overview) roomId = poses.find(a => a.id === selected).room;
   const room = roomById(roomId);
-  if (shownRoom !== roomId) { showRoom(room); shownRoom = roomId; }
-  const here = poses.filter(a => a.room === roomId);
-  $("occupancy").textContent = here.length + (here.length === 1 ? " inwoner" : " inwoners") + " in beeld";
-  anchors = paintScene($("scene"), room, here, selected);
+  const viewKey = (overview ? "*" : "") + roomId;
+  if (shownRoom !== viewKey) { showRoom(room); shownRoom = viewKey; }
+  $("stage").hidden = overview;
+  $("overview").hidden = !overview;
+  let views;
+  if (overview) {
+    buildOverview();
+    views = world.rooms.map(r => ({room:r, ...tiles.get(r.id)}));
+    $("occupancy").textContent = poses.length + (poses.length === 1 ? " inwoner" : " inwoners") +
+      " in " + world.rooms.length + " kamers";
+  } else {
+    views = [{room, canvas:$("scene"), layer:$("bubbles"), stage:$("stage")}];
+    const here = poses.filter(a => a.room === roomId).length;
+    $("occupancy").textContent = here + (here === 1 ? " inwoner" : " inwoners") + " in beeld";
+  }
+  anchors = new Map();
+  for (const view of views) {
+    anchors.set(view.room.id, paintScene(view.canvas, view.room,
+      poses.filter(a => a.room === view.room.id), selected));
+  }
+  const layers = new Map(views.map(v => [v.room.id, v]));
   for (const [id, bubble] of speech) {
     if (now >= bubble.until) { bubble.el.remove(); speech.delete(id); continue; }
-    const anchor = anchors.find(a => a.id === id);
-    bubble.el.hidden = !anchor || bubble.room !== roomId;
+    const view = layers.get(bubble.room);
+    const anchor = anchors.get(bubble.room)?.find(a => a.id === id);
+    if (view && bubble.el.parentNode !== view.layer) view.layer.append(bubble.el);
+    bubble.el.hidden = !view || !anchor;
     if (!bubble.el.hidden) {
-      const x = Math.min($("stage").clientWidth - bubble.el.offsetWidth - 4, anchor.x - 12);
+      const x = Math.min(view.stage.clientWidth - bubble.el.offsetWidth - 4, anchor.x - 12);
       bubble.el.style.left = Math.max(4,x) + "px";
       bubble.el.style.top = Math.max(2,anchor.y - 26*anchor.scale - bubble.el.offsetHeight) + "px";
     }
@@ -171,7 +227,7 @@ function receive(next, fresh) {
   }
   if (!roomById(roomId)) roomId = actorById(selected).room;
   if (!previous || fresh) {
-    $("rooms").replaceChildren(...world.rooms.map(r => new Option(r.name,r.id)));
+    $("rooms").replaceChildren(new Option("Hele wereld","*"), ...world.rooms.map(r => new Option(r.name,r.id)));
     $("rooms").disabled = false;
   }
   $("tick").textContent = "Tick " + world.tick;
@@ -181,21 +237,24 @@ function receive(next, fresh) {
   updateInspector(); render();
 }
 
-$("rooms").addEventListener("change", e => {
-  roomId = e.target.value; following = false; updateInspector(); render();
-});
+$("rooms").addEventListener("change", e => chooseView(e.target.value));
 $("follow").addEventListener("click", () => {
-  following = !following; updateInspector(); render();
+  following = !following;
+  if (following) { overview = false; roomId = actorById(selected).room; }
+  updateInspector(); render();
 });
-function hit(event) {
-  const rect = $("scene").getBoundingClientRect();
+function hit(event, canvas, room) {
+  const rect = canvas.getBoundingClientRect();
   const x = event.clientX-rect.left, y = event.clientY-rect.top;
-  return anchors.slice().reverse().find(a =>
+  return (anchors.get(room) || []).slice().reverse().find(a =>
     Math.abs(x-a.x) < 9*a.scale && y >= a.y-25*a.scale && y <= a.y+4*a.scale);
 }
-$("scene").addEventListener("click", e => { const a = hit(e); if (a) selectActor(a.id); });
-$("scene").addEventListener("pointermove", e => { $("scene").style.cursor = hit(e) ? "pointer" : ""; });
+$("scene").addEventListener("click", e => { const a = hit(e, $("scene"), roomId); if (a) selectActor(a.id); });
+$("scene").addEventListener("pointermove", e => {
+  $("scene").style.cursor = hit(e, $("scene"), roomId) ? "pointer" : "";
+});
 new ResizeObserver(render).observe($("stage"));
+new ResizeObserver(render).observe($("overview"));
 document.addEventListener("visibilitychange", () => { motions.clear(); render(); });
 
 let connected = false;

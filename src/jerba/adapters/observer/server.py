@@ -21,6 +21,9 @@ def viewer_server(path: Path, port: int) -> ThreadingHTTPServer:
     assets = Path(__file__).with_name("static")
 
     class Handler(BaseHTTPRequestHandler):
+        # Browsers open idle speculative connections; never let one block a request thread.
+        timeout = 10
+
         def log_request(self, *args: object) -> None:
             pass  # Polling should not flood the terminal.
 
@@ -78,4 +81,9 @@ def viewer_server(path: Path, port: int) -> ThreadingHTTPServer:
             if body:
                 self.wfile.write(body)
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    # Ctrl+C must stop the viewer at once: do not join request threads on close.
+    # Handlers only read SQLite, so abandoning one mid-request loses nothing.
+    server.daemon_threads = True
+    server.block_on_close = False
+    return server

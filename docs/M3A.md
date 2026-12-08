@@ -3,7 +3,24 @@
 Open de kijker om de fictieve inwoners van een draaiende M2c-wereld te volgen.
 Python bewaart hun wereld in SQLite. De kijker leest als lokale beheerder uit die database.
 
-## Start de demo
+## Snel starten
+
+Open PowerShell in de projectmap en gebruik het startscript. Het zet de omgeving klaar,
+draait simulatie en kijker op de achtergrond en opent de browser.
+
+```powershell
+.\jerba start            # mockdemo; hervat bij de laatst opgeslagen tick
+.\jerba start -Ollama    # lokale Ollama-beslissingen (eigen database, model qwen3:8b)
+.\jerba start -Fresh     # nieuwe wereld; verwijdert de database van deze demo
+.\jerba stop             # stopt alles (ook als je het venster al sloot)
+.\jerba status
+```
+
+Extra opties: `-Model <naam>`, `-Steps <n>`, `-Delay <seconden>`, `-Port <n>`, `-NoBrowser`.
+Logboeken staan in `data/m3a/`. Het script start altijd eerst met opruimen van lopende
+Jerba-processen. De handmatige stappen hieronder blijven werken.
+
+## Start de demo handmatig
 
 Open twee PowerShell-vensters in de projectmap. Voer **in beide vensters** deze regels uit.
 
@@ -31,8 +48,11 @@ op hetzelfde apparaat. Gebruik bij een bezette poort bijvoorbeeld `viewer --port
 
 - Klik op een figuur of kies een naam onder **Inwoners**. Het paneel toont kamer, tegel,
   huidige activiteit en de opgeslagen waarden voor honger, energie en vrije tijd.
-- Kies **Volgen** om mee te gaan bij een oversteek. Via **Kamer wisselen** kies je zelf
-  het uitzicht en stopt het volgen. Groene vloertegels markeren deuren.
+- De kijker opent op **Hele wereld**: alle kamers staan tegelijk in beeld, met bijbehorende
+  tekstballonnen en de recente activiteit van de hele wereld. Klik op een kamernaam of kies
+  onder **Weergave** één kamer voor een grotere weergave.
+- Kies **Volgen** om mee te gaan bij een oversteek; dit schakelt naar de kamerweergave. Via
+  **Weergave** kies je zelf het uitzicht en stopt het volgen. Groene vloertegels markeren deuren.
 - Een tekstballon verschijnt bij een afgeleverde uitspraak. **Recent in deze kamer** toont
   de laatste activiteiten en uitspraken uit het recente eventvenster, ook als niemand meer
   in de kamer staat. Het aanbod hangt af van wat de inwoners werkelijk doen.
