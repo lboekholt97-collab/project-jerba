@@ -2,7 +2,10 @@
 
 Current checkpoint: [approved architecture and M1a](docs/PHASE_0_DECISION.md).
 
-Current increment: [M2b language, leisure, meals and creative works](docs/M2B.md), approved in
+Current increment: [M3a local visual observer — run the demo](docs/M3A.md).
+The browser follows the independently running Python simulation through a read-only local API.
+
+Earlier increment: [M2b language, leisure, meals and creative works](docs/M2B.md), approved in
 [ADR 0008](docs/decisions/0008-m2b-time-leisure-social.md), building on
 [M2a items, ownership and households](docs/M2A.md). M1 (M1a, M1b.1, M1b.2 and
 [M1c local inference](docs/M1C.md)) is merged and closed with recorded deviations
@@ -17,7 +20,7 @@ M1c adds an optional local Ollama provider. M2a adds items, containers, ownershi
 food supply and travel times in a fictional town (`config/m2a.json`). M2b adds Dutch dialogue,
 bounded conversation history, gifts, shared meals, simulation time of day, leisure, and drawings,
 beats and paper crafts (`config/m2b.json`). Export finished works as SVG/WAV or a local gallery.
-M2c tiles and later phases remain outside this implementation.
+[M2c](docs/M2C.md) adds tile movement. The M3a viewer renders those tiles and their inhabitants.
 
 Try the atelier (mock, no GPU; use a new database):
 

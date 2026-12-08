@@ -1,4 +1,12 @@
-# Overdracht na M2c
+# Overdracht na M3a
+
+De lead heeft op 8 december 2026 opdracht gegeven voor de lokale M3a-kijker.
+De implementatie staat op `feat/m3a-observer` en is klaar voor beoordeling door de lead.
+Start de simulatie en de browserkijker volgens [M3A.md](M3A.md). De kijker leest dezelfde
+SQLite-database via een afzonderlijk proces. De volgende stap is de kijker beoordelen
+met de criteria uit [ADR 0010](decisions/0010-phase3-observer-proposal.md).
+
+## Historische overdracht na M2c
 
 Bijgewerkt op 8 december 2026. De lead heeft de vier M2c-implementatiestappen uit commit
 `f19b395` op 8 december opgedragen. Die autorisatie staat in

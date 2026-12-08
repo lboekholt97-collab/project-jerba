@@ -156,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         "--config", type=Path, help="Alleen fictieve JSON; moet bij herstart overeenkomen"
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    viewer = sub.add_parser("viewer", help="Bekijk een M2c-wereld in de lokale browser")
+    viewer.add_argument("--port", type=int, default=8765, help="Lokale HTTP-poort")
     sub.add_parser("status", help="Toon opgeslagen adminstatus zonder tijd te verplaatsen")
     inspection = sub.add_parser("observe", help="Inspecteer de eigen observatie van een inwoner")
     inspection.add_argument("actor", help="Geconfigureerde inwoner-ID, bijvoorbeeld mira")
@@ -209,6 +211,20 @@ def main(argv: list[str] | None = None) -> int:
         return unload_model(args.model)
     config = None
     try:
+        if args.command == "viewer":
+            from jerba.adapters.observer.server import viewer_server
+
+            if not 1 <= args.port <= 65535:
+                parser.error("Gebruik een poort tussen 1 en 65535")
+            if not args.db.is_file():
+                parser.error("Start eerst een M2c-simulatie met deze database")
+            with viewer_server(args.db, args.port) as server:
+                print(f"Jerba-kijker: http://127.0.0.1:{server.server_port}/", flush=True)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return 0
         if args.config is not None or not args.db.exists():
             config_path = args.config or Path(__file__).resolve().parents[3] / "config/m1a.json"
             config = WorldConfig.model_validate_json(config_path.read_text(encoding="utf-8"))

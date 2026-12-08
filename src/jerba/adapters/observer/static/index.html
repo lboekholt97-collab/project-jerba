@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wereldkijker · Project Jerba</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script type="module" src="/viewer.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <div class="brand"><i class="cube" aria-hidden="true"></i>Jerba<span>Wereldobservatorium</span></div>
+    <span id="connection" role="status">Verbinden…</span>
+  </div></header>
+  <main class="wrap">
+    <div class="page-head"><div><p class="eyebrow">Lokale simulatie</p><h1>Wereldkijker</h1></div>
+      <div class="clock"><span id="day">Dag —</span><strong id="time">--:--</strong></div>
+    </div>
+    <div class="layout">
+      <section class="scene-card" aria-label="Kamerweergave">
+        <div class="scene-head"><div><p class="eyebrow" id="access">Kamer</p><h2 id="room-name">Wereld laden…</h2></div>
+          <label class="picker">Kamer wisselen<select id="rooms" disabled></select></label>
+        </div>
+        <div id="stage"><canvas id="scene" aria-label="Isometrische kamer. Selecteer een inwoner in de lijst onder de kamer."></canvas>
+          <div id="bubbles" aria-live="polite"></div></div>
+        <div class="scene-foot"><span id="occupancy">— inwoners in beeld</span><span id="tick">Tick —</span></div>
+      </section>
+      <aside class="inspector">
+        <p class="eyebrow">Geselecteerde inwoner</p>
+        <div class="identity"><canvas id="portrait" width="64" height="70" aria-hidden="true"></canvas>
+          <div><h2 id="actor-name">—</h2><p id="actor-room">—</p></div></div>
+        <button id="follow" type="button" aria-pressed="false" disabled>Volgen</button>
+        <div class="doing"><h3>Activiteit</h3><strong id="activity">—</strong><small id="position">—</small></div>
+        <h3>Behoeften</h3><div id="needs"></div>
+      </aside>
+    </div>
+    <div class="details">
+      <section><h2>Inwoners</h2><div id="roster" aria-label="Kies een inwoner"></div></section>
+      <section><h2>Recent in deze kamer</h2><ol id="feed"></ol></section>
+    </div>
+  </main>
+</body>
+</html>

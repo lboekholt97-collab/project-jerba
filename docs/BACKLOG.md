@@ -6,8 +6,9 @@ including doorways. Walls and permissions still apply. Original `m2c-1` runs kee
 for replay. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md) and [M2C.md](M2C.md).
 The original implementation passed 381 tests; the accepted amendment passes 385 tests
 (34 M2c tests), Ruff lint/format and diff checks. Commands and evidence are in the guide.
-Next proposal: [Phase 3 observer](decisions/0010-phase3-observer-proposal.md).
-No graphics, later-phase implementation, push or merge is authorized.
+**M3a local observer** authorized on 2026-12-08 and implemented for lead review.
+See the [viewer guide](M3A.md) and [scope decision](decisions/0010-phase3-observer-proposal.md).
+Further phases, pushes and merges require separate authorization.
 
 Previous M2b delivery checkpoint:
 

@@ -1,8 +1,8 @@
 # Phase 3 proposal: watch the simulation
 
-Status: proposed on 2026-12-08 following the lead's acceptance of M2c with pass-through
-inhabitants. The lead asked what comes next; this is a recommendation, not implementation
-approval. The original roadmap's next phase is the visual prototype.
+Status: M3a implementation authorized on 2026-12-08. After reviewing the proposed
+scope below, the lead instructed “Implement the local viewer” in this checkout.
+Delivery acceptance, later increments, pushing and merging remain separate decisions.
 
 ## First increment: M3a local observer
 
@@ -25,6 +25,13 @@ Validate the update/animation design against M2c's decision-boundary commits: on
 can contain several tile steps. The viewer must use recorded movement data or a deterministic
 projection of it, rather than invent authoritative positions or drive the engine from frames.
 Keep actor pass-through behavior from `m2c-2`; any sprite overlap handling is presentation only.
+
+The local prototype uses one standard-library loopback HTTP server, short SQLite
+read transactions and a Canvas 2D renderer with native browser controls. Polling a
+sequence cursor fits the existing decision-boundary commits and lets each tab recover
+independently. The observer derives the remaining waypoints of a committed walk with
+the engine's grid routing function. A subsequent movement event confirms each animated
+step. This increment leaves the longer-term production stack open.
 
 ## Acceptance for that increment
 

@@ -1,0 +1,84 @@
+"""A bounded administrator projection. The reader never opens a writable Store."""
+
+import json
+import sqlite3
+from contextlib import closing
+from dataclasses import asdict
+from pathlib import Path
+
+from jerba.adapters.sqlite.store import WORLD_ADAPTER
+from jerba.domain import living, tiles
+from jerba.domain.world import Inhabitant, World
+
+EVENT_WINDOW = 96
+
+
+def _inhabitant(world: World, actor: Inhabitant) -> dict:
+    assert actor.position is not None
+    activity = actor.activity
+    route = []
+    destination = None
+    if activity and activity.kind == "move" and activity.target:
+        destination = activity.target
+        route = tiles.exit_path(world, actor.id, destination) or []
+    return {
+        "id": actor.id,
+        "name": actor.name,
+        "room": actor.room,
+        "position": asdict(actor.position),
+        "activity": activity.kind if activity else None,
+        "destination": destination,
+        "walk": activity.action_id if destination is not None else None,
+        "route": [asdict(point) for point in route],
+        "needs": {"hunger": actor.hunger, "energy": actor.energy, "leisure": actor.leisure},
+    }
+
+
+def snapshot(path: Path, since: int | None = None) -> dict | None:
+    """Checkpoint and event window share a read transaction; release it before projection."""
+    uri = path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=1)) as db:
+        db.execute("BEGIN")
+        cursor = db.execute("SELECT COALESCE(MAX(sequence), 0) FROM events").fetchone()[0]
+        if since == cursor:
+            return None
+        state = db.execute("SELECT state FROM checkpoint WHERE id=1").fetchone()
+        rows = db.execute(
+            "SELECT sequence, body FROM events ORDER BY sequence DESC LIMIT ?", (EVENT_WINDOW,)
+        ).fetchall()
+    if state is None:
+        raise ValueError("Start eerst de M2c-simulatie.")
+    world = WORLD_ADAPTER.validate_json(state[0])
+    if not tiles.enabled(world):
+        raise ValueError("De kijker vereist een M2c-wereld met tegelposities.")
+    events = []
+    for sequence, body in reversed(rows):
+        event = json.loads(body)
+        if event["kind"] not in {"claim", "started", "movement_step", "completed"}:
+            continue
+        entry = {key: event[key] for key in ("actor", "room", "tick", "kind", "action")}
+        entry["sequence"] = sequence
+        if event["action"] == "move":
+            entry["walk"] = event["action_id"]
+        if event["kind"] == "claim":
+            claim = event["claim"]
+            if not claim or not claim["recipients"]:
+                continue
+            entry["text"] = claim["text"]
+        events.append(entry)
+    day, minute, _ = living.clock(world)
+    return {
+        "cursor": cursor,
+        "oldest": rows[-1][0] if rows else 0,
+        "decisions": world.decisions,
+        "tick": world.tick,
+        "day": day,
+        "time": f"{minute // 60:02}:{minute % 60:02}",
+        "rooms": [
+            {"id": r.id, "name": r.name, "public": r.public, **asdict(r.grid)}
+            for r in world.rooms.values()
+            if r.grid is not None
+        ],
+        "actors": [_inhabitant(world, a) for a in world.inhabitants.values()],
+        "events": events,
+    }
