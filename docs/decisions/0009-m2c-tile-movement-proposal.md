@@ -20,3 +20,37 @@ Status is proposed for technical lead review on 2026-12-08. Implementation requi
 ## Lead decision requested
 
 Approve or revise this headless movement scope, including room-level social reach, one tile per tick, bounded blocking and a fresh versioned world. Review the effects of walking on travel duration, energy cost and scheduled social activities against current rules in the first increment, before adopting movement costs. Graphics and visual assets belong to the separate Phase 3 decision.
+
+## Handoff for a coding model
+
+Start implementation only after the lead records approval. Give the coding model one task below at a time. Each task assumes the preceding task's checks passed. Include this ADR, AGENTS.md and the named files in its context. Ask it to report changed behavior, files and checks actually run before moving on.
+
+### 1. Load a tiled world
+
+Read `config/m2b_demo.json`, `engine/configuration.py`, `domain/world.py` and `adapters/sqlite/store.py` under the existing package layout (`src/jerba` for Python files). Introduce a fictional `config/m2c_demo.json` using version `m2c` and rules version `m2c-1`. Define width, height, blocked coordinates, starting positions and one paired doorway per connected room pair. Use zero-based integer coordinates with x increasing east and y increasing south. Keep tile data optional for historical configurations and required for M2c. Search for every use of `M2B_VERSION`, including in items, living and cognition, so the new version inherits all three behaviors.
+
+Done when the fixture round-trips through a new Store and tests reject a blocked start, duplicate start, out-of-bounds doorway and missing reverse connection. Load a historical configuration and checkpoint through the same public entry points.
+
+### 2. Find the next tile
+
+Add pure grid routing beside `domain/routes.py`. Use breadth-first search over static walkable tiles, visiting north, east, south, west in that order. Resolve live occupancy when executing a step. Keep the existing room-routing function for selecting neighboring rooms.
+
+Use this exact test room (three columns by three rows). Start at (0,1), block (1,1), place the exit at (2,1). Expect (0,0), (1,0), (2,0), (2,1), followed by crossing to the paired entry tile. Blocking (0,0) and (0,2) as well must make the exit unreachable. Run the routing tests before changing the scheduler.
+
+### 3. Execute a walk through the existing move action
+
+Read `engine/actions.py`, `engine/simulation.py`, `engine/turn.py` and `engine/observations.py`. Keep the model contract small. For an offered neighbor named plein, the entire proposal is `{"kind":"move","target":"plein"}`. The engine derives the exit, path and entry tile. The first demonstration exercises walking inside a room on the way to its exit. Arbitrary tile selection would require a subsequent scope decision.
+
+Proposed defaults for lead review: each successful step, including the crossing, takes one tick, replacing legacy room travel duration in tiled worlds. Use normal elapsed-time needs decay and charge extra walking energy only for successful steps. On occupancy conflict, stay put for that tick and retry on the next tick. End after three consecutive blocked attempts; reset the count on progress. Process actors due together in the scheduler's existing sorted actor order. Recheck access and occupancy before crossing. Emit one terminal movement outcome, with a generic actor-facing failure on denied or blocked entry. Only successful arrival may satisfy a visit goal.
+
+Today `prepare` advances to one due time and expects an idle actor. A tile step can leave everyone busy. Advance through successive due times until a real decision is due, refreshing timed social state and other scheduled effects at each due time. Use the same deterministic logic for consultation, commit and replay. Preserve elapsed-time arithmetic for actors doing other activities.
+
+Done when a mock-driven test verifies tick-by-tick detour, contested entry, bounded blocking, expiry of an invitation during travel, and energy on both moving and blocked ticks. Count calls by actor so another inhabitant's legitimate decision does not count against the walker. After the accepted move, the walker needs zero provider calls until arrival or failure. Verify private interior details are absent from its observation, serialized model input and rejection feedback.
+
+### 4. Recover a walk and show the result
+
+Read `Store.step`, `Store.submit`, `Store._transition`, `cli/soak.py`, `cli/app.py` and `tests/test_persistence.py`. Reuse the decision transaction and its before/after commit fault hooks. A decision may include several elapsed ticks. Save the pending walk and its progress whenever that transaction commits. For the restart fixture, schedule a second actor's decision midway through the walk and another at the crossing so each boundary is observable.
+
+Inject each fault, reopen the database, and retry the same stable request ID. Compare final positions, activities, needs and ordered events with an uninterrupted control. Replay the recorded decisions into a fresh copy of the fixture and compare again. Include a duplicate request check for exactly one crossing. In the administrator terminal show actor, room, coordinates and movement outcome. Document a runnable mock demo using the existing CLI.
+
+Finish with `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest -p no:cacheprovider --basetemp data/<fresh-directory>` (substitute a new directory name), and `git diff --check`. Include legacy persistence, architecture and M2b social/creative tests in the full run. Report results against backlog item M2c.
