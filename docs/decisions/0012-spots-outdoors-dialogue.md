@@ -132,3 +132,31 @@ raken elkaar, wat een test controleert.
 Beperkingen: de meubels zijn tijdelijke blokjes tot de visuele fase. Het café wordt in de mock
 zelden bezocht. Een honger van 90 of meer kwam in de run voor omdat vermoeidheid voorgaat.
 Er is geen echte-modelproef met de buurt gedaan.
+
+## Bewijs increment 4: gesprekken (9 december 2026)
+
+Regelversie `m3b-2` (de buurt) heeft maximaal 4 beurten per gesprek. Een paar rust na een
+gesprek 40 ticks (vier gesimuleerde uren). Een `say` die letterlijk een eerdere zin uit
+hetzelfde gesprek herhaalt, wordt afgewezen. Hoofdletters, spaties en leestekens tellen
+daarbij niet mee. De prompt gebruikt de variant "expliciet reageren en stoppen". Werelden op
+`m3b-1` en ouder houden hun regels en blijven exact replaybaar, wat tests controleren.
+
+Proef met het echte model: qwen3:8b Q4_K_M via Ollama 0.40.21, digest `500a1f06…`,
+temperatuur 0,5. Script en databases staan in `data/trials/m3b/dialogue-bpzax1ij/`.
+
+- **Voorbereide scènes** (hobby, appel, afscheid, elk twee keer, Nederlands, met twee
+  vooraf geschreven zinnen). Alle 6 eindigden op de limiet van 4 beurten, en in geen
+  enkele koos het model zelf `end`. Er waren 0 letterlijke herhalingen en 0 afwijzingen.
+  Verzonnen details bleven voorkomen, zoals een appelboom in de tuin en een MIDI-toetsenbord.
+  In één afscheid bijna-kopieerde Sam de zin van Mira, met alleen de naam anders. Alle runs
+  replayden exact.
+- **Vrije run in de buurt** van 100 beslissingen: 0 providerfouten, 0 afwijzingen, p95
+  4232 ms. Het model koos 58 keer `move`, 22 keer `wait` en maar 2 keer `go`. Plekken
+  werken dus met het echte model, maar het kiest ze zelden uit zichzelf. Er was één gesprek,
+  dat op de limiet eindigde, met het bekende patroon "Wat ben jij aan het doen?".
+
+Conclusie: de limiet en de afkoelperiode begrenzen herhaling, maar maken gesprekken niet
+inhoudelijk beter. Mogelijke vervolgstappen, nog niet gekozen:
+- de waarde van plekken in de prompt beschrijven (bijvoorbeeld "op de bank: lezen");
+- gespreksonderwerpen geven uit wat iemand echt heeft gezien of gedaan;
+- de p95 van 4,2 s terugbrengen met een kleinere observatie.

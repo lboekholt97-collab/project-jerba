@@ -10,8 +10,10 @@
 - `.\jerba start` draait nu de nieuwe wereld `buurt` (ADR 0012, increment 2 en 3) met de mock.
   Andere werelden kies je met `-World`.
 - `uv run pytest` schrijft zonder extra opties naar `data/tmp/pytest`.
-- Volgende stap volgens de [bijgestelde ADR 0012](decisions/0012-spots-outdoors-dialogue.md):
-  increment 4, de gesprekken. Daarna een ADR voor de visuele fase. Echte profielen zijn uitgesteld.
+- ADR 0012 is volledig uitgevoerd: plekken, de buurt met buitenruimte en de gespreksregels
+  `m3b-2`. Bekijk de modelproef onderaan de ADR. Het model gebruikt plekken zelden uit zichzelf.
+- Volgende stap: de lead beslist over [ADR 0013](decisions/0013-visual-phase-proposal.md)
+  (de keuze voor de renderer en de assets van de visuele fase). Echte profielen zijn uitgesteld.
 - Voor de lead: 24 lege testmappen in `data/` vragen beheerdersrechten om te verwijderen.
 
 ## Vloerbeweging in de demo
