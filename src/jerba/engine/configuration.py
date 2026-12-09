@@ -83,6 +83,7 @@ class RoomConfig(Boundary):
     travel: dict[Identifier, Duration] = Field(default_factory=dict)
     grid: GridConfig | None = None
     map: PositionConfig | None = None  # presentation only (ADR 0012)
+    secret: bool = False  # viewer shows only that someone is inside (ADR 0013)
 
 
 class InhabitantConfig(Boundary):
@@ -160,6 +161,8 @@ class RulesConfig(Boundary):
 
 class WorldConfig(Boundary):
     fictional: bool
+    # A world with real people must say so and live in config/private (ADR 0013).
+    private: bool = False
     version: Literal["m1", "m2a", "m2b", "m2c"] = "m1"
     # Absent in original configurations: preserve their rules when replaying them.
     rules_version: Literal["m2c-1", "m2c-2", "m3b-1", "m3b-2"] | None = None
@@ -202,8 +205,10 @@ class WorldConfig(Boundary):
                 raise ValueError("Craft materials must fit inventory")
         if self.conversations and not self.cognition:
             raise ValueError("Conversations require cognition")
-        if not self.fictional:
-            raise ValueError("M1a requires explicitly fictional fixtures")
+        if not self.fictional and not self.private:
+            raise ValueError("A non-fictional world must be marked private")
+        if any(r.secret and r.public for r in self.rooms):
+            raise ValueError("A secret room cannot be public")
         if self.version == "m1":
             uses_m2a = self.items or self.containers or self.households
             uses_m2a = uses_m2a or any(r.travel for r in self.rooms)

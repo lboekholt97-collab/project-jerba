@@ -2,7 +2,7 @@
 
 ## Stand op 9 december 2026
 
-- `main` bevat alles tot en met ADR 0012, increment 1 (plekken en `go`, regelversie `m3b-1`).
+- `main` bevat alles tot en met ADR 0013 (de visuele fase).
 - Opgeruimd: werelden staan in `config/worlds/`, historische fixtures in `tests/fixtures/`,
   echte afbeeldingen in `config/private/` (niet in Git). Docs zijn verdeeld over
   `milestones/`, `research/`, `decisions/` en `original/`. In `data/` staan `runs/` (per wereld
@@ -12,8 +12,16 @@
 - `uv run pytest` schrijft zonder extra opties naar `data/tmp/pytest`.
 - ADR 0012 is volledig uitgevoerd: plekken, de buurt met buitenruimte en de gespreksregels
   `m3b-2`. Bekijk de modelproef onderaan de ADR. Het model gebruikt plekken zelden uit zichzelf.
-- Volgende stap: de lead beslist over [ADR 0013](decisions/0013-visual-phase-proposal.md)
-  (de keuze voor de renderer en de assets van de visuele fase). Echte profielen zijn uitgesteld.
+- [ADR 0013](decisions/0013-visual-phase-proposal.md) is goedgekeurd en uitgevoerd: warme
+  pixelart-stijl, zoomen en schuiven, echte deuren, dag en nacht, een dichte schuur met dak en
+  slot die ook de kijker niet van binnen toont, en plaatjes per inwoner. Gedeelde plaatjes staan
+  in `assets/shared/`, privéplaatjes in `config/private/inhabitants/<id>/`. Zie
+  [ASSETS.md](milestones/ASSETS.md).
+- De echte wereld staat in `config/private/jerba.json` (niet in Git): `.\jerba start -World jerba`.
+  Alleen naam, huis en huishouden; andere eigenschappen zijn nog leeg.
+- De buurt heeft na deze levering een nieuwe database nodig: `.\jerba start -Fresh`.
+- Volgende stappen (voorstel, niet besloten): eigen plaatjes per inwoner maken met de prompts uit
+  ASSETS.md, gedeelde meubelplaatjes, en het profielsjabloon voor echte eigenschappen.
 - Voor de lead: 24 lege testmappen in `data/` vragen beheerdersrechten om te verwijderen.
 
 ## Vloerbeweging in de demo

@@ -3,7 +3,11 @@ name = "project-jerba"
 version = "0.1.0"
 description = "Phase 0 local decision benchmark"
 requires-python = ">=3.14,<3.15"
-dependencies = ["pydantic>=2.12,<3", "httpx>=0.28,<1"]
+dependencies = [
+    "pydantic>=2.12,<3",
+    "httpx>=0.28,<1",
+    "pillow>=12,<13",
+]
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "ruff>=0.14,<1"]

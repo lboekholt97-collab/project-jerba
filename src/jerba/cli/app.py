@@ -230,6 +230,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.config or Path(__file__).resolve().parents[3] / "config/worlds/m3b_demo.json"
             )
             config = WorldConfig.model_validate_json(config_path.read_text(encoding="utf-8"))
+            if config.private and "private" not in config_path.resolve().parts:
+                raise ValueError("Een privéwereld hoort in config/private (buiten Git).")
         with Store(args.db, config) as store:
             if args.command in {"works", "export"}:
                 from jerba.adapters.works import export_gallery, export_work

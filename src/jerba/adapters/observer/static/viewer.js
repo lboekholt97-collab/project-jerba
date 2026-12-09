@@ -1,5 +1,6 @@
-import { paintScene, portrait } from "./scene.js";
+import { darkness, paintScene, portrait } from "./scene.js";
 import { neighborhood, paintNeighborhood } from "./neighborhood.js";
+import { loadPictures, onPictures } from "./pictures.js";
 
 const $ = id => document.getElementById(id);
 const labels = new Map(Object.entries({
@@ -15,6 +16,14 @@ let world, roomId, selected, following = false, overview = true, anchors = new M
 let tiles = new Map(), tileSignature;
 let mapLayout, mapSignature;
 let speech = new Map(), frame = 0, shownRoom, rosterSignature;
+// Zoom and pan of the main canvas; reset when the view changes (ADR 0013).
+let camera = {zoom: 1, x: 0, y: 0}, cameraView, drag;
+const facing = new Map();
+// A link such as #kamer=buiten&zoom=3 opens the map zoomed in on one room;
+// #weergave=cafe opens the view of one room.
+const link = new URLSearchParams(location.hash.slice(1));
+let focus = link.get("kamer") ? {room: link.get("kamer"), zoom: Number(link.get("zoom")) || 2.5} : null;
+const SITTING = new Set(["leisure", "create", "eat", "meal"]);
 const roomById = id => world.rooms.find(r => r.id === id);
 const actorById = id => world.actors.find(a => a.id === id);
 
@@ -27,7 +36,7 @@ function node(tag, text, cls) {
 
 // Only animate points confirmed by committed steps of the same walk.
 function committedMotion(before, after, events, now) {
-  if (!before) return;
+  if (!before?.position || !after.position) return;
   if (before.room === after.room &&
     Math.abs(before.position.x-after.position.x)+Math.abs(before.position.y-after.position.y) === 1 &&
     events.some(e => e.actor === after.id && e.kind === "completed" && e.action === "step")) {
@@ -77,20 +86,38 @@ function committedMotion(before, after, events, now) {
   return {points, start:now, weights, duration:Math.min(weights * 100, crosses ? 620 : 330)};
 }
 
+// Pictures look toward the lower left; walking toward +x mirrors them, walking
+// north-west or north-east shows the back.
+function look(dx, dy) {
+  if (Math.abs(dx) >= Math.abs(dy)) return {pose: dx > 0 ? "front" : "back", flip: true};
+  return {pose: dy > 0 ? "front" : "back", flip: false};
+}
+
 function pose(actor, now) {
+  if (!actor.position) return null;  // inside a secret room
   const motion = motions.get(actor.id);
   if (motion) {
     const at = Math.max(0,(now-motion.start)/motion.duration) * motion.weights;
     if (at < motion.weights) {
       const index = Math.min(Math.floor(at),motion.points.length-2), part = at-index;
       const a = motion.points[index], b = motion.points[index+1];
-      if (a.room !== b.room) return {id:actor.id, ...a, crossing:{to:b.room, fraction:part/5}};
+      const turned = facing.get(actor.id) || {pose: "front", flip: false};
+      if (a.room !== b.room) return {id:actor.id, ...a, ...turned, crossing:{to:b.room, fraction:part/5}};
+      const heading = look(b.x-a.x, b.y-a.y);
+      facing.set(actor.id, heading);
       return {id:actor.id, room:a.room, x:a.x+(b.x-a.x)*part, y:a.y+(b.y-a.y)*part,
-        stride:Math.round(Math.sin(part*Math.PI*2))};
+        stride:Math.round(Math.sin(part*Math.PI*2)), ...heading};
     }
     motions.delete(actor.id);
   }
-  return {id:actor.id, room:actor.room, ...actor.position};
+  const spots = Object.values(roomById(actor.room)?.spots || {});
+  const here = spots.find(s => s.position.x === actor.position.x && s.position.y === actor.position.y);
+  let posture = facing.get(actor.id) || {pose: "front", flip: false};
+  if (actor.activity === "sleep") posture = {pose: "sleep", flip: false};
+  else if (here && SITTING.has(actor.activity) && here.uses.some(u => u === "sit" || SITTING.has(u))) {
+    posture = {pose: "sit", flip: false};
+  }
+  return {id:actor.id, room:actor.room, ...actor.position, ...posture};
 }
 
 function selectActor(id) {
@@ -105,10 +132,11 @@ function updateInspector() {
   $("actor-name").textContent = actor.name;
   $("actor-room").textContent = roomById(actor.room).name;
   const spot = actor.spot && roomById(actor.room).spots?.[actor.spot];
-  $("activity").textContent = actor.destination
-    ? "Onderweg naar " + roomById(actor.destination).name
+  $("activity").textContent = actor.hidden ? "Binnen, niet zichtbaar"
+    : actor.destination ? "Onderweg naar " + roomById(actor.destination).name
     : spot ? "Loopt naar " + spot.name.toLowerCase() : actionLabel(actor.activity);
-  $("position").textContent = "Tegel (" + actor.position.x + ", " + actor.position.y + ")";
+  $("position").textContent = actor.hidden ? "Privéruimte op slot"
+    : "Tegel (" + actor.position.x + ", " + actor.position.y + ")";
   portrait($("portrait"), actor.id);
   $("follow").disabled = false;
   $("follow").textContent = following ? "Volgen stoppen" : actor.name + " volgen";
@@ -142,7 +170,8 @@ function updateInspector() {
 function showRoom(room) {
   $("room-name").textContent = overview ? "Hele wereld" : room.name;
   $("rooms").value = overview ? "*" : room.id;
-  $("access").textContent = overview ? "Alle kamers" : room.public ? "Openbare ruimte" : "Privéruimte";
+  $("access").textContent = overview ? "Alle kamers" : room.secret ? "Privé · op slot"
+    : room.public ? "Openbare ruimte" : "Privéruimte";
   $("feed-title").textContent = overview ? "Recent in de wereld" : "Recent in deze kamer";
   const recent = world.events.filter(e => (overview || e.room === room.id) &&
     (e.kind === "claim" || e.kind === "started" && e.action !== "say")).slice(overview ? -8 : -5).reverse();
@@ -189,14 +218,28 @@ function chooseView(value) {
   updateInspector(); render();
 }
 
+// Following moves the camera so the selected inhabitant is in the middle.
+function centre(paint, list) {
+  const anchor = list.find(a => a.id === selected), canvas = $("scene");
+  if (!anchor) return list;
+  const dx = canvas.clientWidth/2 - anchor.x, dy = canvas.clientHeight/2 - (anchor.y+anchor.top)/2;
+  if (Math.abs(dx) + Math.abs(dy) < 1) return list;
+  camera.x += dx; camera.y += dy;
+  return paint();
+}
+
 function render() {
   cancelAnimationFrame(frame);
   if (!world) return;
-  const now = performance.now(), poses = world.actors.map(a => pose(a,now));
-  if (following && !overview) roomId = poses.find(a => a.id === selected).room;
+  const now = performance.now(), poses = world.actors.map(a => pose(a,now)).filter(Boolean);
+  if (following && !overview) roomId = actorById(selected).room;
   const room = roomById(roomId);
   const viewKey = (overview ? "*" : "") + roomId;
   if (shownRoom !== viewKey) { showRoom(room); shownRoom = viewKey; }
+  if (cameraView !== viewKey) { camera = {zoom: focus?.zoom || 1, x: 0, y: 0}; cameraView = viewKey; }
+  const view = {camera, night: darkness(world.time),
+    secrets: new Set(world.rooms.filter(r => r.secret).map(r => r.id)),
+    occupied: new Set(world.actors.filter(a => a.hidden).map(a => a.room))};
   const mapped = overview && mapLayout;
   $("viewport").hidden = overview && !mapped;
   $("overview").hidden = !overview || !!mapped;
@@ -215,16 +258,30 @@ function render() {
   } else {
     views = [{room, canvas:$("scene"), layer:$("bubbles"), stage:$("stage")}];
     const here = poses.filter(a => a.room === roomId).length;
-    $("occupancy").textContent = here + (here === 1 ? " inwoner" : " inwoners") + " in beeld";
+    $("occupancy").textContent = room.secret ? "Op slot: binnen niet zichtbaar"
+      : here + (here === 1 ? " inwoner" : " inwoners") + " in beeld";
   }
   anchors = new Map();
-  for (const view of views) {
-    anchors.set(view.room.id, paintScene(view.canvas, view.room,
-      poses.filter(a => a.room === view.room.id), selected));
+  for (const tile of views) {
+    const own = tile.canvas === $("scene") ? view : {...view, camera: undefined};
+    anchors.set(tile.room.id, paintScene(tile.canvas, tile.room,
+      poses.filter(a => a.room === tile.room.id), selected, own));
+  }
+  if (!overview && following) {
+    anchors.set(roomId, centre(() => paintScene($("scene"), room,
+      poses.filter(a => a.room === roomId), selected, view), anchors.get(roomId)));
   }
   const layers = new Map(views.map(v => [v.room.id, v]));
   if (mapped) {
-    const painted = paintNeighborhood($("scene"),mapLayout,world.rooms,poses,selected);
+    const paintMap = () => paintNeighborhood($("scene"),mapLayout,world.rooms,poses,selected,view);
+    let painted = paintMap();
+    if (following) centre(() => (painted = paintMap()).anchors, painted.anchors);
+    const target = focus && painted.labels.find(l => l.room.id === focus.room);
+    if (target) {
+      camera.x += $("scene").clientWidth/2 - target.x; camera.y += $("scene").clientHeight/2 - target.y;
+      focus = null;
+      painted = paintMap();
+    }
     anchors.set("*",painted.anchors);
     const labels = $("map-labels");
     painted.labels.forEach(({room,x,y},i) => {
@@ -240,10 +297,6 @@ function render() {
       button.style.top = y+"px";
     });
     for (const room of world.rooms) layers.set(room.id,{stage:$("stage"),layer:$("bubbles")});
-    if (following) {
-      const anchor = painted.anchors.find(a => a.id === selected);
-      if (anchor) $("viewport").scrollLeft = anchor.x - $("viewport").clientWidth/2;
-    }
   }
   for (const [id, bubble] of speech) {
     if (now >= bubble.until) { bubble.el.remove(); speech.delete(id); continue; }
@@ -254,7 +307,7 @@ function render() {
     if (!bubble.el.hidden) {
       const x = Math.min(view.stage.clientWidth - bubble.el.offsetWidth - 4, anchor.x - 12);
       bubble.el.style.left = Math.max(4,x) + "px";
-      bubble.el.style.top = Math.max(2,anchor.y - 26*anchor.scale - bubble.el.offsetHeight) + "px";
+      bubble.el.style.top = Math.max(2,anchor.top - 4 - bubble.el.offsetHeight) + "px";
     }
   }
   if (motions.size) frame = requestAnimationFrame(render);
@@ -279,8 +332,8 @@ function receive(next, fresh) {
       const before = previous.actors.find(a => a.id === actor.id);
       const motion = committedMotion(before, actor, events, now);
       if (motion) motions.set(actor.id,motion);
-      else if (before?.room !== actor.room || before.position.x !== actor.position.x ||
-        before.position.y !== actor.position.y) motions.delete(actor.id);
+      else if (before?.room !== actor.room || before.position?.x !== actor.position?.x ||
+        before.position?.y !== actor.position?.y) motions.delete(actor.id);
     }
   } else motions.clear();
   if (!continuous) {
@@ -306,6 +359,7 @@ function receive(next, fresh) {
     $("rooms").replaceChildren(new Option("Hele wereld","*"), ...world.rooms.map(r => new Option(r.name,r.id)));
     $("rooms").disabled = false;
   }
+  if (!previous && roomById(link.get("weergave"))) { overview = false; roomId = link.get("weergave"); }
   $("tick").textContent = "Tick " + world.tick;
   $("day").textContent = "Dag " + world.day;
   $("time").textContent = world.time;
@@ -317,18 +371,57 @@ $("rooms").addEventListener("change", e => chooseView(e.target.value));
 $("follow").addEventListener("click", () => {
   following = !following;
   if (following && !(overview && mapLayout)) { overview = false; roomId = actorById(selected).room; }
+  if (following && overview && mapLayout) camera.zoom = Math.max(camera.zoom, 2.4);
   updateInspector(); render();
 });
 function hit(event, canvas, room) {
   const rect = canvas.getBoundingClientRect();
   const x = event.clientX-rect.left, y = event.clientY-rect.top;
   return (anchors.get(overview && mapLayout ? "*" : room) || []).slice().reverse().find(a =>
-    Math.abs(x-a.x) < Math.max(7,9*a.scale) && y >= a.y-25*a.scale && y <= a.y+4*a.scale);
+    Math.abs(x-a.x) < Math.max(7,12*a.scale) && y >= a.top && y <= a.y+5*a.scale);
 }
-$("scene").addEventListener("click", e => { const a = hit(e, $("scene"), roomId); if (a) selectActor(a.id); });
-$("scene").addEventListener("pointermove", e => {
-  $("scene").style.cursor = hit(e, $("scene"), roomId) ? "pointer" : "";
+
+// Zoom around a point of the canvas (CSS pixels): that point stays where it is.
+function zoomAt(factor, mx, my) {
+  const canvas = $("scene"), cx = canvas.clientWidth/2, cy = canvas.clientHeight/2;
+  const zoom = Math.min(8, Math.max(.75, camera.zoom * factor)), ratio = zoom / camera.zoom;
+  camera.x = mx - cx - (mx - cx - camera.x) * ratio;
+  camera.y = my - cy - (my - cy - camera.y) * ratio;
+  camera.zoom = zoom;
+  render();
+}
+$("scene").addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = $("scene").getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * .0015), e.clientX - rect.left, e.clientY - rect.top);
+}, {passive: false});
+$("scene").addEventListener("pointerdown", e => {
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY, panX: camera.x, panY: camera.y, moved: false};
 });
+$("scene").addEventListener("pointermove", e => {
+  if (drag?.id === e.pointerId) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 5) {
+      drag.moved = true;
+      following = false;
+      $("scene").setPointerCapture(e.pointerId);
+      updateInspector();
+    }
+    if (drag.moved) { camera.x = drag.panX + dx; camera.y = drag.panY + dy; render(); }
+  }
+  $("scene").style.cursor = drag?.moved ? "grabbing" : hit(e, $("scene"), roomId) ? "pointer" : "grab";
+});
+$("scene").addEventListener("pointerup", e => {
+  if (drag?.id === e.pointerId && !drag.moved) { const a = hit(e, $("scene"), roomId); if (a) selectActor(a.id); }
+  drag = null;
+});
+$("scene").addEventListener("pointercancel", () => { drag = null; });
+const centreOfScene = () => [$("scene").clientWidth/2, $("scene").clientHeight/2];
+$("zoom-in").addEventListener("click", () => zoomAt(1.4, ...centreOfScene()));
+$("zoom-out").addEventListener("click", () => zoomAt(1/1.4, ...centreOfScene()));
+$("zoom-reset").addEventListener("click", () => { camera = {zoom: 1, x: 0, y: 0}; following = false; updateInspector(); render(); });
+onPictures(() => { rosterSignature = null; if (world) { updateInspector(); render(); } });
+loadPictures();
 new ResizeObserver(render).observe($("stage"));
 new ResizeObserver(render).observe($("overview"));
 document.addEventListener("visibilitychange", () => { motions.clear(); render(); });

@@ -1,6 +1,6 @@
-# Eén commando voor de lokale demo: .\jerba start | stop | status | clean [-World <naam>] [-Ollama] [-Fresh]
+# Eén commando voor de lokale demo: .\jerba start | stop | status | clean | assets [-World <naam>] [-Ollama] [-Fresh]
 param(
-    [Parameter(Position = 0)][ValidateSet("start", "stop", "status", "clean")][string]$Command = "start",
+    [Parameter(Position = 0)][ValidateSet("start", "stop", "status", "clean", "assets")][string]$Command = "start",
     [string]$World = "buurt",      # een bestand in config/worlds (zonder .json) of config/private
     [switch]$Ollama,          # echte lokale modelbeslissingen via Ollama in plaats van de mock
     [switch]$NoBrowser,       # open de browser niet automatisch
@@ -8,7 +8,8 @@ param(
     [string]$Model = "qwen3:8b",
     [int]$Steps = 3600,
     [double]$Delay = 1,
-    [int]$Port = 8765
+    [int]$Port = 8765,
+    [string]$Init             # assets: maak de map voor deze inwoner-id aan (config/private/inhabitants)
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,6 +48,12 @@ switch ($Command) {
         # Alleen testuitvoer; werelden in data/runs en proeven in data/trials blijven staan.
         Get-ChildItem data/tmp -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         Write-Host "data/tmp is leeggemaakt."
+    }
+    "assets" {
+        # Verwerkt plaatjes uit elke inbox (gedeeld en per inwoner); zie docs/milestones/ASSETS.md.
+        if ($Init) { uv run python -m jerba.tools.assets init $Init }
+        else { uv run python -m jerba.tools.assets }
+        Write-Host "Herlaad de kijker om de nieuwe plaatjes te zien."
     }
     "start" {
         if (-not $config) { throw "Onbekende wereld '$World'. Kies een bestand uit config/worlds of config/private." }

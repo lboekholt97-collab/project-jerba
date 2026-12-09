@@ -14,7 +14,7 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "jerba"
 STDLIB = set(sys.stdlib_module_names)
 # Standard-library modules that mean I/O, hardware or a process boundary: never in the core.
 IMPURE = {"sqlite3", "subprocess", "socket", "ctypes", "http", "urllib", "asyncio", "threading"}
-THIRD_PARTY = {"pydantic", "httpx"}
+THIRD_PARTY = {"pydantic", "httpx", "PIL"}  # PIL only in the asset tool (ADR 0013)
 
 # layer -> jerba layers it may import, and third-party packages it may use
 RULES = {
@@ -22,7 +22,7 @@ RULES = {
     "engine": ({"domain", "engine"}, {"pydantic"}),
     "adapters": ({"domain", "engine", "adapters"}, {"pydantic", "httpx"}),
     "cli": ({"domain", "engine", "adapters", "cli"}, {"pydantic", "httpx"}),
-    "tools": ({"tools"}, {"pydantic", "httpx"}),
+    "tools": ({"tools"}, {"pydantic", "httpx", "PIL"}),
 }
 CORE = {"domain", "engine"}
 

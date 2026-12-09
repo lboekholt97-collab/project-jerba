@@ -1,4 +1,5 @@
-import { drawRoom, resetCanvas, sprite } from "./scene.js";
+import { PERSON, figure } from "./figures.js";
+import { drawRoom, nightfall, resetCanvas } from "./scene.js";
 
 // Fallback origins for the M2c demo, whose configuration has no map positions.
 // The simulation owns every local tile and door.
@@ -96,11 +97,17 @@ export function neighborhood(rooms) {
     top:Math.min(...ys)-48, bottom:Math.max(...ys)+52};
 }
 
-export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
+// view = {camera: {zoom, x, y}, night, secrets, occupied}; the camera zooms the
+// fitted map around the centre of the canvas and pans in CSS pixels.
+export function paintNeighborhood(canvas, layout, rooms, poses, selected, view = {}) {
   const ctx = resetCanvas(canvas), width = canvas.clientWidth, height = canvas.clientHeight;
-  const scale = Math.min((width-20)/(layout.right-layout.left), (height-24)/(layout.bottom-layout.top));
-  const ox = (width-(layout.right+layout.left)*scale)/2;
-  const oy = (height-(layout.bottom+layout.top)*scale)/2;
+  const camera = view.camera || {zoom: 1, x: 0, y: 0}, lights = [];
+  const fit = Math.min((width-20)/(layout.right-layout.left), (height-24)/(layout.bottom-layout.top));
+  const scale = fit * camera.zoom;
+  const ox = width/2 + camera.x - (layout.right+layout.left)/2*scale;
+  const oy = height/2 + camera.y - (layout.bottom+layout.top)/2*scale;
+  const options = room => ({lights, night: view.night || 0, secrets: view.secrets,
+    occupied: view.occupied?.has(room.id)});
   function screen(x,y) {
     const [u,v] = iso(x,y);
     return [ox+u*scale,oy+v*scale];
@@ -146,7 +153,7 @@ export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
       for (let dx=0; dx<r.width; dx++) for (let dy=0; dy<r.height; dy++) under.add((x+dx)+","+(y+dy));
     }
     const [u,v] = screen(0,0);
-    drawRoom(ctx,base,[],selected,u,v,scale,{skip:under,actors:false});
+    drawRoom(ctx,base,[],selected,u,v,scale,{...options(base),skip:under,actors:false});
     const after = new Map(buildings.map((_,i) => [i,[]])), before = [];
     for (const p of standing(base.id)) {
       let last = -1;
@@ -156,18 +163,18 @@ export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
       });
       (last < 0 ? before : after.get(last)).push(p);
     }
-    anchors.push(...drawRoom(ctx,base,before,selected,u,v,scale,{actorsOnly:true}));
+    anchors.push(...drawRoom(ctx,base,before,selected,u,v,scale,{skip:under,actorsOnly:true}));
     buildings.forEach((room,i) => {
       const [x,y] = origins.get(room.id), [bu,bv] = screen(x,y);
-      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,bu,bv,scale));
-      anchors.push(...drawRoom(ctx,base,after.get(i),selected,u,v,scale,{actorsOnly:true}));
+      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,bu,bv,scale,options(room)));
+      anchors.push(...drawRoom(ctx,base,after.get(i),selected,u,v,scale,{skip:under,actorsOnly:true}));
       label(room);
     });
     label(base);
   } else {
     for (const room of rooms) {
       const [x,y] = origins.get(room.id), [u,v] = screen(x,y);
-      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,u,v,scale));
+      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,u,v,scale,options(room)));
       label(room);
     }
   }
@@ -177,8 +184,11 @@ export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
     const at = fraction*(path.length-1), i = Math.floor(at), part = at-i;
     const a = path[i], b = path[Math.min(i+1,path.length-1)];
     const [x,y] = screen(a[0]+(b[0]-a[0])*part+.5,a[1]+(b[1]-a[1])*part+.5);
-    sprite(ctx,actor.id,x,y,scale,Math.round(Math.sin(at*Math.PI)));
-    anchors.push({id:actor.id,x,y,scale});
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    figure(ctx,{id:actor.id,pose:actor.pose,flip:actor.flip,stride:Math.round(Math.sin(at*Math.PI))},0,0);
+    ctx.restore();
+    anchors.push({id:actor.id,x,y,top:y-PERSON*scale,scale});
   }
+  nightfall(ctx,width,height,view.night || 0,lights);
   return {anchors,labels};
 }

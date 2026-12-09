@@ -8,13 +8,47 @@ from pathlib import Path
 
 from jerba.adapters.sqlite.store import WORLD_ADAPTER
 from jerba.domain import living, tiles
-from jerba.domain.world import Inhabitant, World
+from jerba.domain.world import Inhabitant, Room, World
 
 EVENT_WINDOW = 96
 
 
+def _hidden(world: World, actor: Inhabitant) -> dict:
+    """Someone inside a secret room: the viewer learns only who and where (ADR 0013)."""
+    return {
+        "id": actor.id,
+        "name": actor.name,
+        "room": actor.room,
+        "hidden": True,
+        "position": None,
+        "activity": None,
+        "destination": None,
+        "spot": None,
+        "walk": None,
+        "route": [],
+        "approaches": {},
+        "needs": {"hunger": actor.hunger, "energy": actor.energy, "leisure": actor.leisure},
+    }
+
+
+def _room(room: Room) -> dict:
+    grid = asdict(room.grid)
+    if room.secret:
+        grid["blocked"], grid["spots"] = [], {}  # interior layout stays private
+    return {
+        "id": room.id,
+        "name": room.name,
+        "public": room.public,
+        "secret": room.secret,
+        "map": asdict(room.map) if room.map else None,
+        **grid,
+    }
+
+
 def _inhabitant(world: World, actor: Inhabitant) -> dict:
     assert actor.position is not None
+    if world.rooms[actor.room].secret:
+        return _hidden(world, actor)
     activity = actor.activity
     route = []
     destination = spot = None
@@ -74,6 +108,10 @@ def snapshot(path: Path, since: int | None = None) -> dict | None:
         event = json.loads(body)
         if event["kind"] not in {"claim", "started", "movement_step", "completed"}:
             continue
+        room = world.rooms.get(event["room"])
+        # Inside a secret room only entering and leaving are visible from outside.
+        if room is not None and room.secret and event["action"] != "move":
+            continue
         entry = {key: event[key] for key in ("actor", "room", "tick", "kind", "action")}
         entry["sequence"] = sequence
         if event["action"] in {"move", "go"}:
@@ -92,17 +130,7 @@ def snapshot(path: Path, since: int | None = None) -> dict | None:
         "tick": world.tick,
         "day": day,
         "time": f"{minute // 60:02}:{minute % 60:02}",
-        "rooms": [
-            {
-                "id": r.id,
-                "name": r.name,
-                "public": r.public,
-                "map": asdict(r.map) if r.map else None,
-                **asdict(r.grid),
-            }
-            for r in world.rooms.values()
-            if r.grid is not None
-        ],
+        "rooms": [_room(r) for r in world.rooms.values() if r.grid is not None],
         "actors": [_inhabitant(world, a) for a in world.inhabitants.values()],
         "events": events,
     }

@@ -18,3 +18,6 @@ config/private/
 *.sqlite*
 node_modules/
 dist/
+
+# Raw pictures waiting for `.\jerba assets`; only processed sprites are committed.
+assets/**/inbox/

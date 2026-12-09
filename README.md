@@ -28,17 +28,22 @@ beats and paper crafts (`tests/fixtures/m2b.json`). Export finished works as SVG
 ```powershell
 .\jerba start             # world config/worlds/buurt.json with the mock; opens the viewer
 .\jerba start -Ollama     # same world with the local model
+.\jerba start -World jerba  # the real world in config/private/jerba.json (never in Git)
+.\jerba assets            # turn pictures in each inbox/ into sprites
 .\jerba stop
 ```
 
-See [the viewer guide](docs/milestones/M3A.md) for all options.
+In the viewer, scroll to zoom, drag to pan, and use **Passend** to fit the map again.
+See [the viewer guide](docs/milestones/M3A.md) for all options and
+[ASSETS.md](docs/milestones/ASSETS.md) for pictures of inhabitants and furniture.
 
 ## Folder layout
 
 | Folder | Contents | In Git |
 |---|---|---|
 | `config/worlds/` | Runnable fictional worlds | yes |
-| `config/private/` | Real people's profiles and images | never |
+| `config/private/` | The real world, real people's images, and `inhabitants/<id>/` private pictures | never |
+| `assets/shared/` | Shared pictures (furniture, fictional inhabitants); its `inbox/` is not tracked | yes |
 | `tests/fixtures/` | Historical worlds kept for replay tests | yes |
 | `docs/` | `HANDOFF.md`, `BACKLOG.md`, `decisions/` (ADRs), `milestones/`, `research/`, `original/` | yes |
 | `data/runs/<world>-<mock\|ollama>/` | Database and logs per world and provider | no |

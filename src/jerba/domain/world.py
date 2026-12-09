@@ -134,6 +134,8 @@ class Room:
     grid: Grid | None = None
     # Top-left corner on a shared presentation map. Viewers only; never used by the rules.
     map: Position | None = None
+    # Hidden even from the administrator viewer (ADR 0013); access rules are unchanged.
+    secret: bool = False
 
 
 @dataclass

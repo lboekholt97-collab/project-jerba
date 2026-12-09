@@ -1,49 +1,41 @@
-// All geometry is in tile coordinates. A sprite's visual offset never changes its tile.
-const outfits = [
-  ["#6379a1", "#394963", "#bd825c"], ["#ba7950", "#7d4d38", "#efbf88"],
-  ["#588e77", "#375f55", "#cb956c"], ["#aa6877", "#794557", "#ebba8d"],
-  ["#8b7ca5", "#5f5778", "#aa7658"]
-];
+// All geometry is in tile coordinates. A picture's visual offset never changes its tile.
+import { PERSON, figure, hash } from "./figures.js";
+import { personPicture } from "./pictures.js";
+import { blanket, furnitureKind, lamp, paintBlocked, paintFurniture, plant, rug } from "./furniture.js";
 
-function hash(id) {
-  let value = 0;
-  for (const char of id) value = (value * 31 + char.codePointAt(0)) >>> 0;
-  return (value ^ (value >>> 8)) >>> 0;
+export { portrait } from "./figures.js";
+
+const WALL = 46, DOOR = 36, FRONT = 9;
+const trim = ["#8e6040", "#7a5136", "#6a4630"];
+const doorWood = ["#a8703f", "#8a5a33", "#774c2b"];
+
+export function setting(room) {
+  const id = room.id;
+  if (id === "plein" || id === "buiten") return "outdoor";
+  if (id.includes("schuur")) return "shed";
+  if (id.includes("slaapkamer")) return "bedroom";
+  if (id.includes("woonkamer") || id.includes("woonkeuken")) return "living";
+  if (id.includes("keuken")) return "kitchen";
+  if (id === "cafe") return "cafe";
+  if (id === "winkel") return "shop";
+  return "room";
 }
 
-export function sprite(ctx, id, x, y, scale, stride = 0) {
-  const [shirt, shade, skin] = outfits[hash(id) % outfits.length];
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  function box(color, left, top, width, height) {
-    ctx.fillStyle = color;
-    ctx.fillRect(left, top, width, height);
-  }
-  box("#403d39", -5, -24, 9, 8);
-  box(skin, -4, -22, 9, 7);
-  box("#484139", -5, -24, 9, 3);
-  box("#484139", -5, -21, 2, 4);
-  box("#463e38", 2, -20, 1, 1);
-  box("#34534f", -4, -8, 8, 4);
-  box("#334b49", -4, -5, 3, 5 - stride);
-  box("#44605b", 1, -5, 3, 5 + stride);
-  box("#263d39", -5, -1 - stride, 4, 2);
-  box("#263d39", 1, -1 + stride, 5, 2);
-  box(shade, -6, -15, 11, 9);
-  box(shirt, -3, -15, 8, 8);
-  box(skin, -1, -15, 3, 2);
-  box(shirt, -7, -14, 3, 6);
-  box(skin, -7, -8, 3, 3);
-  box(shade, 5, -14, 2, 6);
-  box(skin, 5, -8, 2, 3);
-  ctx.restore();
-}
+const floors = {
+  bedroom: ["#dcb78b", "#d3ad80"], living: ["#d4aa7a", "#cba073"], room: ["#dcb78b", "#d3ad80"],
+  cafe: ["#bb8b61", "#b18157"], kitchen: ["#f0e5c9", "#c8d2ab"], shop: ["#e7d7b4", "#dccaa4"],
+  shed: ["#b9ad98", "#b0a48f"]
+};
+// Plaster above a wainscot; the exterior of the low front walls is brick.
+const wainscots = {cafe: "#8f4f3a", shop: "#7f9a6a", kitchen: "#a9bfa8", shed: "#8a6a4c"};
 
-export function portrait(canvas, id) {
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  sprite(ctx, id, canvas.width / 2, canvas.height * .91, canvas.height / 30);
+// 0 by day, 1 at night, from the simulated clock "HH:MM".
+export function darkness(time) {
+  const [h, m] = (time || "12:00").split(":").map(Number), t = h + m / 60;
+  if (t >= 7 && t <= 18) return 0;
+  if (t > 18 && t < 20.5) return (t - 18) / 2.5;
+  if (t > 5 && t < 7) return (7 - t) / 2;
+  return 1;
 }
 
 export function resetCanvas(canvas) {
@@ -57,22 +49,84 @@ export function resetCanvas(canvas) {
   return ctx;
 }
 
-export function paintScene(canvas, room, actors, selected) {
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  if (!width || !height) return [];
-  const ctx = resetCanvas(canvas);
-  const w = room.width, h = room.height, span = w + h;
-  const scale = Math.min((width - 30) / (32 * span + 22), (height - 16) / (16 * span + 77), 2.4);
-  const ox = width / 2 - (w - h) * 16 * scale;
-  const oy = (height - (16 * span + 61) * scale) / 2 + 46 * scale;
-  return drawRoom(ctx, room, actors, selected, ox, oy, scale);
+// Night tint over the painted world only, then warm light from lamps and lit windows.
+export function nightfall(ctx, width, height, night, lights) {
+  if (night <= 0) return;
+  ctx.save();
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = `rgba(26,30,72,${.5 * night})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip();
+  for (const [x, y, r] of lights) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r);
+    glow.addColorStop(0, `rgba(255,186,96,${.42 * night})`);
+    glow.addColorStop(1, "rgba(255,186,96,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  ctx.restore();
 }
 
-// Options: skip = tiles ("x,y") whose blocked furnishing another layer draws (buildings
-// on the shared map); actors = false draws only floor, walls and furniture;
-// actorsOnly = true draws only the inhabitants, for interleaving with buildings.
-export function drawRoom(ctx, room, actors, selected, ox, oy, scale, options = {}) {
+// camera = {zoom, x, y}: a zoom factor on the fitted scale and a pan in CSS pixels.
+export function paintScene(canvas, room, actors, selected, view = {}) {
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (!width || !height) return [];
+  const ctx = resetCanvas(canvas), camera = view.camera || {zoom: 1, x: 0, y: 0};
   const w = room.width, h = room.height, span = w + h;
+  const fit = Math.min((width - 30) / (32 * span + 22), (height - 16) / (16 * span + 77), 2.4);
+  const scale = fit * camera.zoom;
+  const ox = width / 2 + camera.x - (w - h) * 16 * scale;
+  const oy = height / 2 + camera.y - ((16 * span + 61) / 2 - 46) * scale;
+  const lights = [];
+  const anchors = drawRoom(ctx, room, actors, selected, ox, oy, scale,
+    {lights, night: view.night || 0, secrets: view.secrets, occupied: view.occupied?.has(room.id)});
+  nightfall(ctx, width, height, view.night || 0, lights);
+  return anchors;
+}
+
+function doorSide(room, p) {
+  if (p.y === 0) return "north";
+  if (p.x === 0) return "west";
+  if (p.y === room.height - 1) return "south";
+  if (p.x === room.width - 1) return "east";
+}
+
+// Shortest walks between the doors: drawn as the garden paths.
+const pathCache = new Map();
+function paths(room) {
+  const key = room.id + JSON.stringify([room.width, room.height, room.doorways, room.blocked]);
+  if (pathCache.has(key)) return pathCache.get(key);
+  const w = room.width, h = room.height, blocked = new Set(room.blocked.map(p => p.x + "," + p.y));
+  const ends = Object.values(room.doorways);
+  const marked = new Set();
+  for (const start of ends) {
+    const parents = new Map([[start.x + "," + start.y, null]]), queue = [[start.x, start.y]];
+    for (let i = 0; i < queue.length; i++) {
+      const [x, y] = queue[i];
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const id = nx + "," + ny;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h || parents.has(id)) continue;
+        parents.set(id, x + "," + y);
+        if (!blocked.has(id)) queue.push([nx, ny]);
+      }
+    }
+    for (const end of ends) {
+      for (let at = end.x + "," + end.y; at && parents.has(at); at = parents.get(at)) marked.add(at);
+    }
+  }
+  pathCache.set(key, marked);
+  return marked;
+}
+
+// Options: skip = tiles ("x,y") another layer covers (buildings on the shared map);
+// actors = false draws no inhabitants; actorsOnly = true draws the inhabitants with
+// the nearby things in front of them, for interleaving with buildings; lights
+// collects glow points; secrets = ids of rooms nobody may look into; occupied =
+// someone is inside this (secret) room.
+export function drawRoom(ctx, room, actors, selected, ox, oy, scale, options = {}) {
+  const w = room.width, h = room.height, kind = setting(room), outdoor = kind === "outdoor";
+  const only = !!options.actorsOnly, night = options.night || 0;
   ctx.save();
   ctx.translate(ox, oy);
   ctx.scale(scale, scale);
@@ -88,161 +142,318 @@ export function drawRoom(ctx, room, actors, selected, ox, oy, scale, options = {
   function block(x, y, dx, dy, base, top, colors) {
     const a = point(x, y, top), b = point(x + dx, y, top);
     const c = point(x + dx, y + dy, top), d = point(x, y + dy, top);
-    face(colors[1], [d, c, point(x + dx,y + dy,base), point(x,y + dy,base)]);
-    face(colors[2], [b, c, point(x + dx,y + dy,base), point(x + dx,y,base)]);
+    face(colors[1], [d, c, point(x + dx, y + dy, base), point(x, y + dy, base)]);
+    face(colors[2], [b, c, point(x + dx, y + dy, base), point(x + dx, y, base)]);
     face(colors[0], [a, b, c, d]);
   }
-  const outdoor = room.id === "plein" || room.id === "buiten";
-  let floor = ["#e6ce9f", "#efdab3"];
-  if (outdoor) floor = ["#bdc9b0", "#cbd3bd"];
-  if (room.id.startsWith("zuid_") || room.id.includes("slaapkamer")) floor = ["#dec1ab", "#e7cdb9"];
-  if (room.id.includes("keuken")) floor = ["#d9d6c4", "#e8e5d4"];
-  if (room.id.includes("schuur")) floor = ["#b9b2a4", "#c8c1b2"];
-  if (room.id === "cafe") floor = ["#ba9b7e", "#d9bc99"];
-  if (room.id === "winkel") floor = ["#b2c8c0", "#cee0d5"];
-  const only = !!options.actorsOnly;
-  if (!options.skip && !only) face("#b3c9b9", [[0,0], [w * 32 + 6,w * 16 + 7], [(w-h)*32,span*16+15], [-h*32-6,h*16+7]]);
-  const doors = new Set(Object.values(room.doorways).map(p => p.x + "," + p.y));
-  if (!only) {
-  block(0, 0, w, h, -8, 0, [floor[0], "#a88663", "#89705d"]);
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) {
-      if (options.skip?.has(x + "," + y)) continue;
-      face(floor[(x+y)%2], [point(x,y),point(x+1,y),point(x+1,y+1),point(x,y+1)], "#b9a784");
-      if (doors.has(x + "," + y)) {
-        // A doormat on the door tile; the wall above it is left open.
-        block(x+.14,y+.14,.72,.72,0,1,["#c58d5c","#a8744a","#a8744a"]);
-        block(x+.26,y+.26,.48,.48,1,1.4,["#d9a46f","#b8875a","#b8875a"]);
-      }
-    }
+  function light(x, y, z, radius) {
+    if (only || !options.lights) return;
+    const [u, v] = point(x, y, z);
+    options.lights.push([ox + u * scale, oy + v * scale, radius * scale]);
   }
-  const wall = outdoor ? 6 : 32;
-  for (let x = 0; x < w; x++) {
-    if (doors.has(x + ",0")) continue;
-    block(x,-.09,1,.09,0,wall,["#b4c5ac","#cad3b4","#899e8c"]);
-    block(x,-.09,1,.11,wall,wall+2,["#e3e5c9","#aabda3","#a0b29d"]);
-    block(x,0,1,.025,0,2,["#a0ae95","#a0ae95","#a0ae95"]);
-    if (!outdoor && x % 4 === 1) {
-      block(x+.17,0,.62,.045,12,26,["#ae815e","#ad805e","#805e49"]);
-      block(x+.22,.046,.52,.02,14,24,["#c9e6d9","#b1d6cd","#779a8d"]);
-      block(x+.47,.067,.04,.015,14,24,["#faf0ce","#f5e6c6","#d4caaa"]);
-      if (room.id === "cafe" || room.id === "winkel") {
-        const accent = room.id === "cafe" ? "#b86244" : "#378071";
-        for (let stripe=0; stripe<5; stripe++) {
-          block(x+.08+stripe*.17,.01,.17,.33,24,28,
-            [stripe%2 ? "#f8eaca" : accent, stripe%2 ? "#e4d7b6" : accent,"#827e69"]);
-        }
-      }
-    }
+  function lock(x, y, z, size = 1) {
+    const [u, v] = point(x, y, z);
+    ctx.save(); ctx.translate(u, v); ctx.scale(size, size);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = "#4b4038";
+    ctx.beginPath(); ctx.arc(0, -4, 2.6, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = "#4b4038"; ctx.fillRect(-4.2, -4.4, 8.4, 7.4);
+    ctx.fillStyle = "#e2b24d"; ctx.fillRect(-3.4, -3.6, 6.8, 5.8);
+    ctx.fillStyle = "#4b4038"; ctx.fillRect(-.6, -2.4, 1.2, 2.8);
+    ctx.restore();
   }
-  for (let y = 0; y < h; y++) {
-    if (doors.has("0," + y)) continue;
-    block(-.09,y,.09,1,0,wall,["#d2d7b8","#9eafa0","#aabfae"]);
-    block(-.09,y,.11,1,wall,wall+2,["#e7e8ce","#a9b79e","#bccbb0"]);
-    block(0,y,.025,1,0,2,["#9bad9b","#9bad9b","#8fa595"]);
-  }
-  }
-  function furnishing(p) {
-    const x = p.x, y = p.y;
-    if (room.id.includes("slaapkamer")) {
-      block(x+.07,y+.03,.86,.94,0,5,["#bc9169","#88684e","#755c4c"]);
-      block(x+.07,y+.04,.86,.92,5,9,["#f2e7cb","#d2c7af","#c0b59b"]);
-      block(x+.07,y+.32,.86,.64,9,11,["#809da0","#698a8b","#577677"]);
-      block(x+.17,y+.09,.63,.18,9,12,["#fff3d4","#dfd2b7","#c7bca4"]);
-    } else if (outdoor || room.id.includes("woonkamer")) {
-      block(x+.22,y+.22,.56,.56,0,11,["#b58965","#ae795b","#92634d"]);
-      block(x+.44,y+.44,.12,.12,11,25,["#956f46","#8a6743","#795c3f"]);
-      block(x+.11,y+.16,.7,.65,19,32,["#91ad71","#739664","#5a8059"]);
-      block(x+.26,y+.27,.49,.5,30,39,["#acbe83","#91ac73","#809c69"]);
-    } else if (room.id === "winkel") {
-      block(x+.1,y+.18,.78,.62,0,22,["#916c52","#b08a65","#8e694e"]);
-      for (let i=0; i<3; i++) {
-        block(x+.15+i*.23,y+.25,.19,.38,22,28,
-          [["#ca6850","#e7ad59","#8b9b66"][i],"#a97952","#966e4e"]);
-      }
-    } else if (room.id.includes("keuken")) {
-      block(x+.05,y+.08,.9,.82,0,17,["#d7c7a6","#b7aa8b","#9a8f76"]);
-      block(x+.03,y+.05,.94,.87,17,20,["#dddcd0","#bdc4b8","#a3ada4"]);
-      block(x+.23,y+.29,.48,.42,20,21,["#8baba7","#8baba7","#7a9794"]);
-      block(x+.43,y+.18,.07,.07,21,28,["#becbc1","#809991","#6e827e"]);
-    } else {
-      block(x+.13,y+.1,.74,.8,0,13,["#b89167","#997656","#83654e"]);
-      block(x+.06,y+.05,.88,.9,13,16,["#ddbc8b","#bd9c75","#aa8965"]);
-      block(x+.35,y+.34,.23,.22,16,21,["#e6e5cb","#bccfc2","#98b4a9"]);
-    }
-  }
-  function furniture(key, spot) {
-    const {x, y} = spot.position, uses = spot.uses || [];
-    const wood = ["#b58965","#946b4f","#7f5c45"], top = ["#d4ad80","#b38c66","#9c7858"];
-    if (key.includes("koelkast")) {
-      block(x+.18,y+.06,.64,.5,0,40,["#eef0ea","#d3d8d1","#b9c1bb"]);
-      block(x+.7,y+.12,.04,.1,22,34,["#8e9a97","#8e9a97","#7b8885"]);
-    } else if (key === "kast") {
-      block(x+.12,y+.05,.76,.45,0,34,wood);
-      block(x+.12,y+.05,.76,.45,34,36,top);
-    } else if (key.includes("kraam")) {
-      block(x+.08,y+.15,.84,.55,0,16,wood);
-      for (let i=0; i<3; i++) block(x+.14+i*.25,y+.22,.2,.35,16,21,[["#cf5b45","#e5b04f","#8fae5d"][i],"#a97952","#966e4e"]);
-      for (let i=0; i<5; i++) block(x+.05+i*.18,y+.05,.18,.7,40,43,[i%2 ? "#f6ecd2" : "#c4553f","#d9c9a8","#8c3e30"]);
-      block(x+.08,y+.12,.05,.05,0,40,wood); block(x+.87,y+.12,.05,.05,0,40,wood);
-    } else if (key.includes("schap") || key.includes("toonbank")) {
-      block(x+.08,y+.1,.84,.5,0,20,["#916c52","#b08a65","#8e694e"]);
-      block(x+.06,y+.08,.88,.54,20,22,top);
-      for (let i=0; i<3; i++) block(x+.15+i*.25,y+.2,.18,.3,22,27,[["#ca6850","#e7ad59","#8b9b66"][i],"#a97952","#966e4e"]);
-    } else if (key.includes("schommel")) {
-      block(x+.05,y+.4,.06,.06,0,38,wood); block(x+.89,y+.4,.06,.06,0,38,wood);
-      block(x+.05,y+.4,.9,.06,38,41,wood);
-      block(x+.35,y+.37,.3,.12,10,12,["#c4553f","#a3442f","#8c3e30"]);
-    } else if (key.includes("zandbak")) {
-      block(x+.05,y+.05,.9,.9,0,4,["#e8d39a","#c9ae74","#b69a62"]);
-    } else if (uses.includes("sleep")) {
-      block(x+.07,y+.03,.86,.94,0,5,["#bc9169","#88684e","#755c4c"]);
-      block(x+.07,y+.04,.86,.92,5,9,["#f2e7cb","#d2c7af","#c0b59b"]);
-      block(x+.07,y+.32,.86,.64,9,11,["#809da0","#698a8b","#577677"]);
-      block(x+.17,y+.09,.63,.18,9,12,["#fff3d4","#dfd2b7","#c7bca4"]);
-    } else if (uses.includes("eat")) {
-      block(x+.45,y+.45,.1,.1,0,12,wood);
-      block(x+.1,y+.1,.8,.8,12,14,top);
-    } else if (uses.includes("create")) {
-      block(x+.1,y+.05,.8,.4,0,15,wood);
-      block(x+.08,y+.03,.84,.44,15,17,top);
-      block(x+.62,y+.1,.06,.06,17,27,["#6b6f6a","#5b5f5a","#4b4f4a"]);
-      block(x+.56,y+.08,.18,.12,27,30,["#f1d07a","#d4b25f","#c09f50"]);
-    } else if (uses.includes("leisure") || uses.includes("sit")) {
-      const fabric = outdoor ? wood : ["#7f9fb2","#637f90","#566f7e"];
-      block(x+.12,y+.2,.76,.6,0,8,fabric);
-      block(x+.12,y+.12,.76,.14,8,20,fabric);
-    }
-  }
-  const overlaps = new Map(), anchors = [];
+  const pen = {ctx, point, face, block, light};
+  const secrets = options.secrets || new Set();
   const skip = options.skip || new Set();
-  const objects = only ? [] : room.blocked.filter(p => !skip.has(p.x + "," + p.y))
-    .map(p => ({depth: p.x+p.y+1, draw: () => furnishing(p)}));
-  for (const [key, spot] of only ? [] : Object.entries(room.spots || {})) {
-    objects.push({depth: spot.position.x+spot.position.y+.99, draw: () => furniture(key, spot)});
+  const blockedSet = new Set(room.blocked.map(p => p.x + "," + p.y));
+  const spotAt = new Set(Object.values(room.spots || {}).map(s => s.position.x + "," + s.position.y));
+  const doors = Object.entries(room.doorways).map(([to, p]) =>
+    ({...p, to, side: doorSide(room, p), locked: secrets.has(to)}));
+  const doorAt = new Map(doors.map(d => [d.x + "," + d.y, d]));
+  const lit = night > .35 && actors.length > 0;
+
+  if (room.secret) {
+    if (!only) closed();
+    ctx.restore();
+    return [];
   }
-  for (const actor of options.actors === false ? [] : actors) {
-    const key = actor.x + "," + actor.y;
-    if (!overlaps.has(key)) overlaps.set(key, []);
-    overlaps.get(key).push(actor);
-  }
-  for (const group of overlaps.values()) {
-    group.forEach((a, index) => {
-      const offset = (index - (group.length-1)/2) * Math.min(11, 30/group.length);
-      objects.push({depth: a.x + a.y + 1.01, draw() {
-        const [cx, cy] = point(a.x+.5, a.y+.5);
-        const x = cx + offset;
-        ctx.beginPath(); ctx.ellipse(x,cy,9,3.8,0,0,2*Math.PI);
-        ctx.fillStyle = "#304e4140"; ctx.fill();
-        if (a.id === selected) {
-          ctx.lineWidth = 1.5; ctx.strokeStyle = "#246e59"; ctx.stroke();
+
+  function floor() {
+    const slab = outdoor ? ["#a9c27a", "#9c7a55", "#87684a"] : ["#d4aa7a", "#b97f5c", "#a46d4d"];
+    if (!options.skip) block(0, 0, w, h, -8, 0, slab);
+    const tiles = floors[kind] || floors.room, walks = outdoor ? paths(room) : null;
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        const id = x + "," + y;
+        if (skip.has(id)) continue;
+        const corners = [point(x, y), point(x + 1, y), point(x + 1, y + 1), point(x, y + 1)];
+        const n = hash(room.id + id);
+        if (!outdoor) {
+          face(tiles[(x + y) % 2], corners, "#8a5a3a30");
+          if (kind !== "kitchen" && kind !== "shop") {
+            ctx.strokeStyle = "#7a4e3018"; ctx.lineWidth = .6;
+            for (const part of [.34, .67]) {
+              ctx.beginPath(); ctx.moveTo(...point(x, y + part)); ctx.lineTo(...point(x + 1, y + part)); ctx.stroke();
+            }
+          }
+        } else if (walks.has(id) && !blockedSet.has(id)) {
+          face(["#dfc99c", "#d8c193", "#e4cfa4"][n % 3], corners);
+          for (let i = 0; i < 3; i++) {
+            const [u, v] = point(x + .2 + ((n >> (i * 3)) % 7) / 10, y + .2 + ((n >> (i * 4 + 1)) % 7) / 10);
+            ctx.beginPath(); ctx.ellipse(u, v, 4, 2, 0, 0, 2 * Math.PI);
+            ctx.fillStyle = "#c9ad7d"; ctx.fill();
+          }
+        } else {
+          face(["#a9c27a", "#a2bd72", "#afc680", "#9fb96e"][n % 4], corners);
+          if (n % 5 === 0) {
+            const [u, v] = point(x + .3 + (n % 4) / 10, y + .5);
+            ctx.strokeStyle = "#7f9f55"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(u - 3, v); ctx.lineTo(u - 2, v - 4); ctx.moveTo(u, v); ctx.lineTo(u + 1, v - 5);
+            ctx.moveTo(u + 3, v); ctx.lineTo(u + 4, v - 3); ctx.stroke();
+          }
+          if (n % 9 === 1 && !blockedSet.has(id)) {
+            ["#f4f0e4", "#f0b6c0", "#f3d36b"].forEach((c, i) => {
+              const [u, v] = point(x + .3 + i * .18, y + .35 + (i % 2) * .25);
+              ctx.fillStyle = c; ctx.fillRect(u - 1.5, v - 1.5, 3, 3);
+            });
+          }
         }
-        sprite(ctx,a.id,x,cy,1,a.stride || 0);
-        anchors.push({id:a.id,x:ox+x*scale,y:oy+cy*scale,scale});
+        const door = doorAt.get(id);
+        if (door && !outdoor) {
+          block(x + .14, y + .14, .72, .72, 0, 1, ["#c58d5c", "#a8744a", "#a8744a"]);  // doormat
+        }
+      }
+    }
+    if ((kind === "living" || kind === "bedroom") && w >= 3 && h >= 3) {
+      const rx = Math.min(1.4, w * .28), ry = Math.min(1.1, h * .24), cy = h / 2 + .3;
+      rug(pen, w / 2 - rx, cy - ry, w / 2 + rx, cy + ry);
+    }
+  }
+
+  // The leaf of a door, open into the room, or shut with a padlock.
+  function leaf(door) {
+    const {x, y, side, locked} = door;
+    const knob = (u, v) => { if (!locked) block(u, v, .05, .05, 17, 19.5, ["#e2b24d", "#c99a3c", "#b08532"]); };
+    if (side === "north") {
+      if (locked) { block(x + .1, -.07, .8, .05, 1, DOOR - 1, doorWood); lock(x + .5, -.02, 17); }
+      else { block(x + .1, 0, .06, .72, 1, DOOR - 1, doorWood); knob(x + .16, .6); }
+    } else if (side === "west") {
+      if (locked) { block(-.07, y + .1, .05, .8, 1, DOOR - 1, doorWood); lock(-.02, y + .5, 17); }
+      else { block(0, y + .1, .72, .06, 1, DOOR - 1, doorWood); knob(.6, y + .16); }
+    } else if (side === "south") {
+      if (locked) { block(x + .1, h - .07, .8, .05, 1, DOOR - 1, doorWood); lock(x + .5, h, 17); }
+      else { block(x + .84, h - .76, .06, .7, 1, DOOR - 1, doorWood); knob(x + .79, h - .66); }
+    } else if (side === "east") {
+      if (locked) { block(w - .07, y + .1, .05, .8, 1, DOOR - 1, doorWood); lock(w, y + .5, 17); }
+      else { block(w - .76, y + .84, .7, .06, 1, DOOR - 1, doorWood); knob(w - .66, y + .79); }
+    }
+  }
+
+  function pane(side, i) {
+    const glass = lit ? ["#ffd98a", "#ffd98a", "#ffd98a"] : ["#bcd9d3", "#bcd9d3", "#a8c8c2"];
+    const curtain = kind === "bedroom" ? ["#b8604a", "#a8533e", "#8f4533"] : ["#e7c97f", "#d9b86b", "#c4a35b"];
+    if (side === "north") {
+      block(i + .18, -.03, .64, .03, 17, 37, trim);
+      block(i + .23, 0, .54, .01, 20, 34, glass);
+      block(i + .49, .01, .02, .01, 20, 34, trim);
+      block(i + .16, .01, .12, .02, 16, 38, curtain); block(i + .72, .01, .12, .02, 16, 38, curtain);
+      block(i + .14, 0, .72, .08, 15, 17, trim);
+      if (lit) light(i + .5, .1, 27, 46);
+    } else {
+      block(-.03, i + .18, .03, .64, 17, 37, trim);
+      block(0, i + .23, .01, .54, 20, 34, glass);
+      block(.01, i + .49, .01, .02, 20, 34, trim);
+      block(.01, i + .16, .02, .12, 16, 38, curtain); block(.01, i + .72, .02, .12, 16, 38, curtain);
+      block(0, i + .14, .08, .72, 15, 17, trim);
+      if (lit) light(.1, i + .5, 27, 46);
+    }
+  }
+
+  function backWalls() {
+    const plaster = kind === "cafe" ? ["#f1d8b0", "#efd6ad", "#e3c79c"] : ["#f2e4c6", "#f0e1c2", "#e5d3b0"];
+    const panel = wainscots[kind] || "#c7996b", panels = [panel, panel, panel];
+    for (let x = 0; x < w; x++) {
+      const door = doorAt.get(x + ",0");
+      if (door?.side === "north") {
+        block(x, -.1, 1, .1, DOOR, WALL, plaster);
+        block(x + .02, -.12, .1, .15, 0, DOOR, trim); block(x + .88, -.12, .1, .15, 0, DOOR, trim);
+        block(x + .02, -.12, .96, .15, DOOR, DOOR + 3, trim);
+        leaf(door);
+      } else {
+        block(x, -.1, 1, .1, 0, WALL, plaster);
+        block(x, -.1, 1, .12, 0, 14, panels);
+        block(x, -.1, 1, .13, 14, 15.5, trim);
+        if (x % 3 === 1 && x < w - 1) pane("north", x);
+      }
+      block(x, -.12, 1, .14, WALL, WALL + 3, trim);
+    }
+    for (let y = 0; y < h; y++) {
+      const door = doorAt.get("0," + y);
+      if (door?.side === "west") {
+        block(-.1, y, .1, 1, DOOR, WALL, plaster);
+        block(-.12, y + .02, .15, .1, 0, DOOR, trim); block(-.12, y + .88, .15, .1, 0, DOOR, trim);
+        block(-.12, y + .02, .15, .96, DOOR, DOOR + 3, trim);
+        leaf(door);
+      } else {
+        block(-.1, y, .1, 1, 0, WALL, plaster);
+        block(-.1, y, .12, 1, 0, 14, panels);
+        block(-.1, y, .13, 1, 14, 15.5, trim);
+        if (y % 3 === 1 && y < h - 1) pane("west", y);
+      }
+      block(-.12, y, .14, 1, WALL, WALL + 3, trim);
+    }
+  }
+
+  // The low front walls (south and east), one object per tile for depth sorting.
+  function frontWall(side, i) {
+    const brick = ["#d9b48c", "#c98f6a", "#b97f5c"];
+    const door = doors.find(d => d.side === side && (side === "south" ? d.x === i : d.y === i));
+    const south = side === "south";
+    const [x, y, dx, dy] = south ? [i, h - .1, 1, .1] : [w - .1, i, .1, 1];
+    if (!door) { block(x, y, dx, dy, 0, FRONT, brick); return; }
+    if (south) {
+      block(i + .02, h - .12, .1, .14, 0, DOOR, trim); block(i + .88, h - .12, .1, .14, 0, DOOR, trim);
+      block(i + .02, h - .12, .96, .14, DOOR, DOOR + 3, trim);
+    } else {
+      block(w - .12, i + .02, .14, .1, 0, DOOR, trim); block(w - .12, i + .88, .14, .1, 0, DOOR, trim);
+      block(w - .12, i + .02, .14, .96, DOOR, DOOR + 3, trim);
+    }
+    leaf(door);
+  }
+
+  function fence(side, i) {
+    const white = ["#f4ead6", "#e2d5bc", "#cfc2a8"];
+    if (side === "north" || side === "south") {
+      const y = side === "north" ? -.05 : h - .05;
+      block(i + .45, y, .1, .1, 0, 14, white);
+      block(i, y + .02, 1, .06, 5, 7, white); block(i, y + .02, 1, .06, 10, 12, white);
+    } else {
+      const x = side === "west" ? -.05 : w - .05;
+      block(x, i + .45, .1, .1, 0, 14, white);
+      block(x + .02, i, .06, 1, 5, 7, white); block(x + .02, i, .06, 1, 10, 12, white);
+    }
+  }
+
+  // A secret room: a shed with a roof. Nobody, not even the viewer, sees inside.
+  function closed() {
+    const H = WALL - 6, R = H + 20, o = .2;
+    const planks = ["#8c6a4e", "#9b6b47", "#87593a"];
+    block(0, 0, w, h, -6, 0, ["#b9ad98", "#9c8a72", "#87765f"]);
+    block(0, 0, w, h, 0, H, planks);
+    ctx.strokeStyle = "#5e3f2a55"; ctx.lineWidth = .8;
+    for (let i = .25; i < w; i += .25) {
+      ctx.beginPath(); ctx.moveTo(...point(i, h, 0)); ctx.lineTo(...point(i, h, H)); ctx.stroke();
+    }
+    for (let i = .25; i < h; i += .25) {
+      ctx.beginPath(); ctx.moveTo(...point(w, i, 0)); ctx.lineTo(...point(w, i, H)); ctx.stroke();
+    }
+    // A curtained window that glows while someone is inside.
+    const glow = options.occupied ? (night > .35 ? "#ffd98a" : "#e9c98d") : "#4e4038";
+    block(w / 2 - .32, h - .01, .64, .03, 14, 30, trim);
+    block(w / 2 - .26, h + .01, .52, .01, 16, 28, [glow, glow, glow]);
+    block(w / 2 - .26, h + .02, .2, .01, 16, 28, ["#b8604a", "#b8604a", "#b8604a"]);
+    block(w / 2 + .06, h + .02, .2, .01, 16, 28, ["#b8604a", "#b8604a", "#b8604a"]);
+    if (options.occupied && night > .35) light(w / 2, h, 22, 50);
+    for (const door of doors) {
+      if (door.side === "south") { block(door.x + .12, h, .76, .03, 0, DOOR - 2, doorWood); lock(door.x + .5, h + .03, 18, 1.6); }
+      if (door.side === "east") { block(w, door.y + .12, .03, .76, 0, DOOR - 2, doorWood); lock(w + .03, door.y + .5, 18, 1.6); }
+    }
+    // The padlock is also on the face you can see when the door is round the back.
+    if (!doors.some(d => d.side === "south" || d.side === "east")) lock(w / 2 + .8, h + .03, 22, 1.8);
+    face("#9a4a33", [point(-o, -o, H - 4), point(w + o, -o, H - 4), point(w + o, h / 2, R), point(-o, h / 2, R)]);
+    face("#9b6b47", [point(w, 0, H), point(w, h, H), point(w, h / 2, R)]);
+    face("#b85a3c", [point(-o, h / 2, R), point(w + o, h / 2, R), point(w + o, h + o, H - 4), point(-o, h + o, H - 4)]);
+    ctx.strokeStyle = "#8f432c"; ctx.lineWidth = 1;
+    for (let t = 1; t < 5; t++) {
+      const y = h / 2 + (h / 2 + o) * t / 5, z = R - (R - H + 4) * t / 5;
+      ctx.beginPath(); ctx.moveTo(...point(-o, y, z)); ctx.lineTo(...point(w + o, y, z)); ctx.stroke();
+    }
+    block(-o, h / 2 - .06, w + 2 * o, .12, R - 1, R + 2, ["#7a3a27", "#6d3322", "#5f2c1d"]);
+    if (options.occupied) {
+      block(w * .7, h * .3, .3, .3, R - 10, R + 12, ["#b06a4c", "#9a5a3e", "#874e35"]);
+      const [u, v] = point(w * .7 + .15, h * .3 + .15, R + 18);
+      [[0, 0, 4], [3, -6, 5], [1, -13, 6]].forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(u + dx, v + dy, r, 0, 2 * Math.PI);
+        ctx.fillStyle = "#f2ede4aa"; ctx.fill();
+      });
+    }
+  }
+
+  if (!only) {
+    floor();
+    if (outdoor) for (let x = 0; x < w; x++) fence("north", x);
+    if (outdoor) for (let y = 0; y < h; y++) fence("west", y);
+    if (!outdoor) backWalls();
+  }
+
+  const objects = [];
+  for (const p of room.blocked) {
+    if (skip.has(p.x + "," + p.y)) continue;
+    objects.push({x: p.x, y: p.y, depth: p.x + p.y + 1, draw: () => paintBlocked(pen, kind, p.x, p.y)});
+  }
+  for (const [key, spot] of Object.entries(room.spots || {})) {
+    const {x, y} = spot.position;
+    const thing = furnitureKind(key, spot.uses || [], outdoor);
+    objects.push({x, y, depth: x + y + .99, draw: () => paintFurniture(pen, thing, x, y)});
+  }
+  if (!outdoor && kind !== "shed") {
+    const free = (x, y) => x >= 0 && y >= 0 && x < w && y < h &&
+      ![blockedSet, spotAt].some(s => s.has(x + "," + y)) && !doorAt.has(x + "," + y);
+    if (free(0, 0)) objects.push({x: 0, y: 0, depth: .6, draw: () => plant(pen, .3, .3)});
+    else if (free(w - 1, 0)) objects.push({x: w - 1, y: 0, depth: w - .4, draw: () => plant(pen, w - .3, .3)});
+    if (kind !== "kitchen" && kind !== "shop" && free(0, h - 1) && h > 2) {
+      objects.push({x: 0, y: h - 1, depth: h - .4, draw: () => lamp(pen, .3, h - .7)});
+    }
+  }
+  for (let i = 0; i < w; i++) {
+    objects.push({x: i, y: h - 1, depth: i + h + .5, front: true,
+      draw: () => outdoor ? fence("south", i) : frontWall("south", i)});
+  }
+  for (let i = 0; i < h; i++) {
+    objects.push({x: w - 1, y: i, depth: w + i + .5, front: true,
+      draw: () => outdoor ? fence("east", i) : frontWall("east", i)});
+  }
+
+  const people = [], anchors = [], groups = new Map();
+  for (const actor of options.actors === false ? [] : actors) {
+    const key = Math.round(actor.x * 4) + "," + Math.round(actor.y * 4);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(actor);
+  }
+  for (const group of groups.values()) {
+    group.forEach((a, index) => {
+      const offset = (index - (group.length - 1) / 2) * Math.min(14, 36 / group.length);
+      people.push({x: a.x, y: a.y, depth: a.x + a.y + 1.01, draw() {
+        const sleeping = a.pose === "sleep", sitting = a.pose === "sit";
+        const [cx, cy] = point(a.x + .5, a.y + (sleeping ? .25 : sitting ? .55 : .5), sleeping ? 11 : 0);
+        const x = cx + offset;
+        if (!sleeping) {
+          ctx.beginPath(); ctx.ellipse(x, cy, 11, 4.6, 0, 0, 2 * Math.PI);
+          ctx.fillStyle = "#3a2a1a30"; ctx.fill();
+        }
+        if (a.id === selected) {
+          const [sx, sy] = point(a.x + .5, a.y + .5);
+          ctx.beginPath(); ctx.ellipse(sx + offset, sy, 13, 5.6, 0, 0, 2 * Math.PI);
+          ctx.lineWidth = 1.6; ctx.strokeStyle = "#2f6d57"; ctx.stroke();
+        }
+        figure(ctx, {id: a.id, pose: a.pose, flip: a.flip, stride: a.stride}, x, cy);
+        if (sleeping) {
+          if (!personPicture(a.id, "sleep")) blanket(pen, a.x, a.y);
+          ctx.fillStyle = "#4f6a86"; ctx.font = "bold 8px monospace";
+          ctx.fillText("z", x + 10, cy - 16); ctx.fillText("Z", x + 15, cy - 24);
+        }
+        const top = sleeping ? cy - 14 : sitting ? cy - PERSON - 7 : cy - PERSON;
+        anchors.push({id: a.id, x: ox + x * scale, y: oy + cy * scale, top: oy + top * scale, scale});
       }});
     });
   }
-  objects.sort((a,b) => a.depth-b.depth).forEach(obj => obj.draw());
+  let drawing;
+  if (only) {
+    // Redraw nearby things that stand in front of someone, so a person behind a
+    // tree or fence is not painted over it.
+    const near = o => people.some(p => o.depth > p.depth && Math.abs(o.x - p.x) <= 2 && Math.abs(o.y - p.y) <= 2);
+    drawing = [...people, ...objects.filter(near)];
+  } else drawing = [...objects, ...people];
+  drawing.sort((a, b) => a.depth - b.depth).forEach(o => o.draw());
   ctx.restore();
   return anchors;
 }

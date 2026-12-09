@@ -21,8 +21,13 @@
         <div class="scene-head"><div><p class="eyebrow" id="access">Kamer</p><h2 id="room-name">Wereld laden…</h2></div>
           <label class="picker">Weergave<select id="rooms" disabled></select></label>
         </div>
-        <div id="viewport"><div id="stage"><canvas id="scene" aria-label="Isometrische weergave. Selecteer een inwoner in de lijst."></canvas>
+        <div id="viewport"><div id="stage"><canvas id="scene" aria-label="Isometrische weergave. Scrol om te zoomen, sleep om te verschuiven. Selecteer een inwoner in de lijst."></canvas>
           <div id="map-labels" hidden></div>
+          <div id="zoom" role="group" aria-label="Zoom">
+            <button id="zoom-in" type="button" aria-label="Inzoomen">+</button>
+            <button id="zoom-out" type="button" aria-label="Uitzoomen">−</button>
+            <button id="zoom-reset" type="button">Passend</button>
+          </div>
           <div id="bubbles" aria-live="polite"></div></div></div>
         <div id="overview" hidden></div>
         <div class="scene-foot"><span id="occupancy">— inwoners in beeld</span><span id="tick">Tick —</span></div>
