@@ -1,7 +1,7 @@
 # M2b — het atelier en het dagelijks leven
 
-Alle zes stappen goedgekeurd op 7 december 2026, zie [ADR 0008](decisions/0008-m2b-time-leisure-social.md).
-M2b is gebouwd op M2a. Gebruik een **nieuwe database** met `config/m2b.json`; bestaande M1/M2a
+Alle zes stappen goedgekeurd op 7 december 2026, zie [ADR 0008](../decisions/0008-m2b-time-leisure-social.md).
+M2b is gebouwd op M2a. Gebruik een **nieuwe database** met `tests/fixtures/m2b.json`; bestaande M1/M2a
 databases veranderen niet van regels. Alle profielen en regelwaarden zijn fictief.
 
 ## Gedrag
@@ -30,16 +30,16 @@ Dit is een kleine creatieproef, geen algemene constructie-engine.
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $env:UV_CACHE_DIR = "$PWD\.uv-cache"
-uv run python -m jerba.cli --db data/m2b/demo.sqlite3 --config config/m2b_demo.json run --steps 24 --delay 0
-uv run python -m jerba.cli --db data/m2b/demo.sqlite3 works
-uv run python -m jerba.cli --db data/m2b/demo.sqlite3 export all --out data/m2b/demo
-Start-Process data/m2b/demo/index.html
+uv run python -m jerba.cli --db data/trials/m2b/demo.sqlite3 --config tests/fixtures/m2b_demo.json run --steps 24 --delay 0
+uv run python -m jerba.cli --db data/trials/m2b/demo.sqlite3 works
+uv run python -m jerba.cli --db data/trials/m2b/demo.sqlite3 export all --out data/trials/m2b/demo
+Start-Process data/trials/m2b/demo/index.html
 ```
 
 Dit gebruikt herkenbare **mockvoorbeelden**, geen modeluitvoer. Voor echte modeluitvoer kies je een
 andere nieuwe database en voeg je `--provider ollama` toe aan `run`. Ollama moet lokaal draaien.
 De atelierconfiguratie zet iedereen thuis, met materiaal, behoefte aan vrije tijd en één creatieve
-hobby. De gewone `config/m2b.json` bevat ook lezen en start inwoners verspreid door de wereld.
+hobby. De gewone `tests/fixtures/m2b.json` bevat ook lezen en start inwoners verspreid door de wereld.
 
 Eén werk exporteren: `uv run python -m jerba.cli --db <database> export work:decision:0`.
 `--out <map>` kiest de uitvoermap; bestandsnamen komen uit een hash van het werk-ID, nooit uit
@@ -47,14 +47,14 @@ modeltekst. Export verandert geen simulatietijd of wereldstaat.
 
 ## Uitgevoerde controle op 7 december 2026
 
-Alle uitvoer hieronder staat buiten Git in `data/m2b/`. Model `qwen3:8b`, digest
+Alle uitvoer hieronder staat buiten Git in `data/trials/m2b/`. Model `qwen3:8b`, digest
 `500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41`, Ollama 0.40.21.
 
 | Controle | Uitkomst |
 |---|---|
 | Finale atelierproef (`atelier.sqlite3`) | 12 beslissingen, 5 extra ontwerpen = 17 HTTP-modelaanroepen; 0 fouten, 0 afwijzingen, replay exact gelijk |
 | Voltooide voorbeelden | Lot: **Rode knoop** (papier/lijm), Mira: **Blauw Schrift** (tekening), Sam: **Geheime ritme** (120 BPM beat). Alle drie voltooid op tick 8 |
-| Export | `data/m2b/atelier/index.html`, SVG's en WAV. Rastervoorbeelden visueel geïnspecteerd: eenvoudige abstracte blokvormen, geen hoogwaardige illustraties |
+| Export | `data/trials/m2b/atelier/index.html`, SVG's en WAV. Rastervoorbeelden visueel geïnspecteerd: eenvoudige abstracte blokvormen, geen hoogwaardige illustraties |
 | Atelierlatentie | p50 876 ms, p95/max 5600 ms per beslissing inclusief eventuele ontwerpaanroep |
 | Taalproef (`language-probe-v2.sqlite3`) | 24 modelaanroepen op voorbereide spreekbeurten; 24/24 Nederlands, 0 fouten/afwijzingen; replay gelijk |
 | Taal/kwaliteit | 16 verschillende teksten uit 24; herhaling en verzonnen bezit/hobby's blijven. De proef beperkt alternatieve acties en is geen autonome dorpsrun |

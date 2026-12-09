@@ -3,11 +3,11 @@
 Current delivery: **M2c accepted with pass-through inhabitants** by the lead on 2026-12-08.
 The lead prioritizes simulation over actor collisions: new `m2c-2` worlds permit shared tiles,
 including doorways. Walls and permissions still apply. Original `m2c-1` runs keep their rules
-for replay. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md) and [M2C.md](M2C.md).
+for replay. See [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md) and [M2C.md](milestones/M2C.md).
 The original implementation passed 381 tests; the accepted amendment passes 385 tests
 (34 M2c tests), Ruff lint/format and diff checks. Commands and evidence are in the guide.
 **M3a local observer** authorized on 2026-12-08 and implemented for lead review.
-See the [viewer guide](M3A.md) and [scope decision](decisions/0010-phase3-observer-proposal.md).
+See the [viewer guide](milestones/M3A.md) and [scope decision](decisions/0010-phase3-observer-proposal.md).
 Further phases, pushes and merges require separate authorization.
 
 Previous M2b delivery checkpoint:
@@ -15,7 +15,7 @@ Previous M2b delivery checkpoint:
 **M2b implemented**, all six steps approved by the lead on 2026-12-07
 ([ADR 0008](decisions/0008-m2b-time-leisure-social.md)). Dutch world language, gifts, deterministic
 day/time and leisure, bounded per-partner conversation history, invited shared meals, unique
-drawings/beats/paper crafts and safe SVG/WAV/gallery exports are built. Guide: [M2B.md](M2B.md).
+drawings/beats/paper crafts and safe SVG/WAV/gallery exports are built. Guide: [M2B.md](milestones/M2B.md).
 349 tests passed, including 1000 mock decisions/replay and interrupted start/completion/meal
 transactions. Real-model atelier: 12 decisions + 5 design calls, 0 failures, 3 finished works.
 Seeded dialogue: 24/24 Dutch, 0 failures, p95 1732 ms (proposed 1177.2 ms goal NOT met),
@@ -27,7 +27,7 @@ were unapproved. The subsequent M2c authorization is recorded above.
 Historical M2a implementation checkpoint (superseded by this delivery):
 
 Current increment: **M2a**, approved on 2026-12-07; see
-[ADR 0007](decisions/0007-phase-2-living-world.md) and [M2a guide](M2A.md). Implementation on
+[ADR 0007](decisions/0007-phase-2-living-world.md) and [M2a guide](milestones/M2A.md). Implementation on
 feat/m2a is complete: item kinds, containers with owners, inventories, households granting room
 access, take/put/eat-from-inventory, eating threshold, per-edge travel times, extra energy for
 moving, deterministic restock, "leaving means away", invitations to someone briefly busy, routes
@@ -66,7 +66,7 @@ PHASE_0_DECISION) and cleanup
 Previous M1c checkpoint:
 
 M1c was the increment, authorized on 2026-12-07; see
-[ADR 0004](decisions/0004-m1c-local-inference.md) and [M1c guide](M1C.md).
+[ADR 0004](decisions/0004-m1c-local-inference.md) and [M1c guide](milestones/M1C.md).
 Implements the local Ollama provider (M1-5), reason-coded fallbacks, circuit breaker,
 token budget, pause/resume/unload and the timed soak tooling (M1-6).
 M1b.2 was merged as PR #3. Implementation is complete and the source tree follows ADR 0005
@@ -74,7 +74,7 @@ M1b.2 was merged as PR #3. Implementation is complete and the source tree follow
 Soak, run by the technical lead on 2026-12-07 and stopped by Ctrl+C after about 13 minutes
 (last sample at 786 s) instead of the planned two hours; the lead judged the run uneventful.
 The two-hour soak was therefore NOT performed and is an open item. Measured in that run
-(report in data/m1c/soak/20261207-182607, outside Git): 874 decisions, 830 model calls, 0 failures,
+(report in data/trials/m1c/soak/20261207-182607, outside Git): 874 decisions, 830 model calls, 0 failures,
 0 breaker skips, 44 urgent needs decided by rules, 0 engine rejections; latency p50 441 ms,
 p95 545 ms, max 710 ms; prompt tokens 695 -> 708 (first to last quarter, max 721);
 Ollama process about 125 MB (model in VRAM), GPU memory peak 6784 of 8192 MiB, GPU temperature
@@ -103,7 +103,7 @@ Proposed soak criteria are in the guide and await the technical lead's confirmat
 Previous M1b.2 checkpoint:
 
 M1b.2 was the increment, authorized on 2026-12-07; see
-[ADR 0003](decisions/0003-m1b2-bounded-conversations.md) and [M1b.2 guide](M1B2.md).
+[ADR 0003](decisions/0003-m1b2-bounded-conversations.md) and [M1b.2 guide](milestones/M1B2.md).
 Implements bounded two-participant mock conversations, attributed claims, private delivery,
 cooldowns, restart and replay (conversation portion of M1-4, privacy M1-3, recovery M1-2).
 M1a and M1b.1 are merged in PR #1 and #2. The M1a user demo is confirmed;
@@ -120,7 +120,7 @@ are not authorized.
 Previous M1b.1 checkpoint:
 
 M1b.1 was authorized on 2026-12-07 after the M1a PR was merged and pulled.
-See [ADR 0002](decisions/0002-m1b1-memory-goals.md) and [M1b.1 guide](M1B1.md).
+See [ADR 0002](decisions/0002-m1b1-memory-goals.md) and [M1b.1 guide](milestones/M1B1.md).
 Adds witnessed private memories, bounded retrieval and short persistent mock-proposed goals
 (M1-3 and the goal portion of M1-4). M1b.2 conversations and M1c inference remain unapproved.
 Implementation on feat/m1b1 is verified: 93 tests, Ruff lint/format and diff checks pass.

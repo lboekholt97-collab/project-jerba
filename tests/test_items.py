@@ -11,7 +11,7 @@ from jerba.domain import items
 from jerba.domain.world import M2A_VERSION, can_enter
 from jerba.engine.configuration import WorldConfig
 
-RAW = json.loads(Path("config/m2a.json").read_text(encoding="utf-8"))
+RAW = json.loads(Path("tests/fixtures/m2a.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -144,7 +144,7 @@ def test_invalid_m2a_configurations_are_rejected(change):
 
 
 def test_m1_configuration_cannot_use_m2a_features():
-    raw = json.loads(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    raw = json.loads(Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8"))
     raw["inhabitants"][0]["inventory"] = {"brood": 1}
     with pytest.raises(ValidationError):
         WorldConfig.model_validate(raw)

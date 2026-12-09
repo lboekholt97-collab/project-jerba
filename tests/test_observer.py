@@ -20,7 +20,7 @@ from jerba.engine.configuration import WorldConfig
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m2c_demo.json").read_bytes())
+    return WorldConfig.model_validate_json(Path("config/worlds/m2c_demo.json").read_bytes())
 
 
 @contextmanager
@@ -155,7 +155,7 @@ def test_viewer_never_initializes_or_upgrades_a_database(tmp_path):
     with pytest.raises(SystemExit):
         main(["--db", str(path), "viewer"])
     assert not path.exists()
-    config = WorldConfig.model_validate_json(Path("config/m1a.json").read_bytes())
+    config = WorldConfig.model_validate_json(Path("tests/fixtures/m1a.json").read_bytes())
     with Store(path, config):
         pass
     before = path.read_bytes()

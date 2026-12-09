@@ -94,7 +94,7 @@ geen nieuwe dependencies of service. `conversations: true` vereist `cognition: t
 en start een nieuwe wereld met regels-/cognitieversie `m1b2-1`.
 M1a en M1b.1 blijven ondersteund met hun eigen gedrag en versies; geen automatische
 omzetting van bestaande databases. Onbekende versies worden geweigerd.
-Nieuwe fictieve fixture: `config/m1b2.json`, met Mira en Sam en een aparte database.
+Nieuwe fictieve fixture: `tests/fixtures/m1b2.json`, met Mira en Sam en een aparte database.
 
 ## Kleine implementatiestappen na goedkeuring
 

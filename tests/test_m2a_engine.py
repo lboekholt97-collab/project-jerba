@@ -20,7 +20,9 @@ from jerba.engine.simulation import apply, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m2a.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m2a.json").read_text(encoding="utf-8")
+    )
 
 
 def act(world, actor, kind, **fields):
@@ -138,7 +140,7 @@ def test_illegal_item_actions_become_a_wait_without_effects(config, actor, kind,
 
 def test_m1_world_rejects_item_actions(tmp_path):
     world = WorldConfig.model_validate_json(
-        Path("config/m1b2.json").read_text(encoding="utf-8")
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
     ).world()
     assert not act(world, "mira", "take", target="square", item="brood", quantity=1)[0].accepted
     assert not act(world, "mira", "eat", item="brood")[0].accepted
@@ -275,7 +277,9 @@ def test_someone_leaving_is_not_present_and_witnesses_nothing(config):
     assert "Mira" not in observe(world, "lot").present
     act(world, "lot", "wait")
     assert not any(m.actor == "lot" for m in world.inhabitants["mira"].memories)
-    m1 = WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    m1 = WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
     old = m1.world()
     act(old, "mira", "move", target="mira_home")
     assert "Mira" in observe(old, "sam").present  # M1 semantics are unchanged
@@ -314,7 +318,7 @@ def test_no_invitation_to_someone_leaving_or_asleep(config, busy):
 
 def test_m1_still_refuses_invitations_to_someone_eating():
     world = WorldConfig.model_validate_json(
-        Path("config/m1b2.json").read_text(encoding="utf-8")
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
     ).world()
     act(world, "mira", "eat")
     assert not act(world, "sam", "invite", target="mira")[0].accepted

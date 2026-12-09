@@ -31,11 +31,11 @@ controleert de engine de uiteindelijke aanvraag opnieuw. Doelen zijn wensen, gee
 | Gesprekken met vaste opening v2 | Weigering gerespecteerd; eigenaar kan weigeren; reactie op gedeeld feit | Model verzint ook gedichtinhoud. Geen bewijs voor langetermijngeheugen of algemene privacy. |
 
 Bronnen in lokale, niet ingecheckte rapporten:
-- data/benchmarks/20261207T133703547307Z (4B v2)
-- data/benchmarks/20261207T133918792790Z (8B starter)
-- data/benchmarks/20261207T134253804068Z (8B uitgebreid)
-- data/benchmarks/20261207T134722254133Z (hybride)
-- data/behavior/20261207T135321444543Z en 20261207T135633688364Z
+- data/trials/benchmarks/20261207T133703547307Z (4B v2)
+- data/trials/benchmarks/20261207T133918792790Z (8B starter)
+- data/trials/benchmarks/20261207T134253804068Z (8B uitgebreid)
+- data/trials/benchmarks/20261207T134722254133Z (hybride)
+- data/trials/behavior/20261207T135321444543Z en 20261207T135633688364Z
 
 GPU: hybride run piek 6857 MiB van 8192 MiB en 57,94 C; gespreksproeven pieken
 60,19 C en 59,28 C. Dit zijn steekproeven van totaal GPU-gebruik, geen exclusief modelgebruik.

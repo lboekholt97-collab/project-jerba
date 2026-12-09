@@ -80,7 +80,7 @@ PASS means the action matched the fixture preference and passed independent lega
 REVIEW means the response needs inspection: it may be malformed, illegal, or merely a legal but
 unhelpful choice. Rules do not change the world; this program only evaluates proposals.
 
-The report path is printed at the end, for example data/benchmarks/<timestamp>/report.json.
+The report path is printed at the end, for example data/trials/benchmarks/<timestamp>/report.json.
 Open it in the editor. cases.jsonl beside it contains one detailed JSON record per decision.
 Reports are ignored by Git and contain fictional inputs, outputs, timing and model identity.
 

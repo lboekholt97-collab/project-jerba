@@ -75,7 +75,7 @@ def test_complete_expanded_run_with_mock_provider(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     args = argparse.Namespace(model="mock", repeats=3, suite="expanded", prompt_version=2)
     assert benchmark.run(args) == 0
-    report = json.loads(next(tmp_path.glob("data/benchmarks/*/report.json")).read_text())
+    report = json.loads(next(tmp_path.glob("data/trials/benchmarks/*/report.json")).read_text())
     assert report["complete"]
     assert report["summary"]["attempts"] == 150
     assert report["summary"]["preferred_rate"] == 1
@@ -204,7 +204,7 @@ def test_hybrid_skips_urgent_inference_and_preserves_illegal_results(monkeypatch
     assert benchmark.run(args) == 1
     assert len(calls) == 2  # one warm-up, one non-urgent decision
     assert pauses == [2, 2]
-    report_path = next(tmp_path.glob("data/benchmarks/*/report.json"))
+    report_path = next(tmp_path.glob("data/trials/benchmarks/*/report.json"))
     report = json.loads(report_path.read_text())
     assert report["by_source"]["rules"]["attempts"] == 1
     assert report["by_source"]["model"]["legal_rate"] == 0
@@ -306,5 +306,5 @@ def test_provider_timeout_stops_and_saves_report(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     assert benchmark.run(argparse.Namespace(model="qwen3:4b", repeats=3)) == 2
     assert calls.count("/api/chat") == 2
-    report = json.loads(next(tmp_path.glob("data/benchmarks/*/report.json")).read_text())
+    report = json.loads(next(tmp_path.glob("data/trials/benchmarks/*/report.json")).read_text())
     assert report["summary"]["errors"] == 1

@@ -1,6 +1,6 @@
 # M1c — lokale inferentie met Ollama en de soak
 
-Goedgekeurd op 7 december 2026: [ADR 0004](decisions/0004-m1c-local-inference.md).
+Goedgekeurd op 7 december 2026: [ADR 0004](../decisions/0004-m1c-local-inference.md).
 Backlog: M1-5 (adapter, CLI, degradatie) en M1-6 (demo en soak).
 Alles draait lokaal en kost geen geld: Ollama op `127.0.0.1`, geen cloud, geen account.
 Inwoners krijgen alleen hun eigen observatie; het model stelt één actie voor en de engine
@@ -42,12 +42,12 @@ en gebruik bij een laptop de lader. Een slaapstand midden in de run telt als sto
 Doe dit altijd eerst. Het controleert dat het model antwoordt en laat zien wat je kunt verwachten.
 
 ```powershell
-uv run python -m jerba.cli --db data/m1c/rehearsal.sqlite3 --config config/m1b2.json soak --minutes 5
+uv run python -m jerba.cli --db data/trials/m1c/rehearsal.sqlite3 --config tests/fixtures/m1b2.json soak --minutes 5
 ```
 
 Je ziet eerst `Ollama: {...}` met versie, model en digest. Daarna volgt per beslissing een regel
 zoals bij `run`. De eerste aanroep is traag omdat het model in het geheugen geladen wordt.
-Aan het einde staat het rapport in het scherm en in `data/m1c/soak\<tijdstip>\`.
+Aan het einde staat het rapport in het scherm en in `data/trials/m1c/soak\<tijdstip>\`.
 
 Wat je mag verwachten: tientallen beslissingen, een paar seconden per beslissing, en meestal
 wat wachtacties. Een paar fallbacks zijn normaal. Als bijna alles faalt, stop dan en laat het
@@ -58,7 +58,7 @@ rapport zien voordat we de lange run starten.
 Gebruik een nieuwe database, anders loopt de wereld door op de repetitie.
 
 ```powershell
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 --config config/m1b2.json soak --minutes 120
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 --config tests/fixtures/m1b2.json soak --minutes 120
 ```
 
 Het commando weigert te starten als Ollama of het model ontbreekt; een soak zonder model bewijst niets.
@@ -68,10 +68,10 @@ dit proces, en GPU-geheugen en -temperatuur. Sampling is bewust licht en kan kor
 ### Tijdens de run (tweede terminal, zelfde `$env`-regels)
 
 ```powershell
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 provider-status   # pauze, breaker, laatste aanroepen
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 status            # wereldstatus
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 pause             # houdt de run vast na de huidige beslissing
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 resume
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 provider-status   # pauze, breaker, laatste aanroepen
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 status            # wereldstatus
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 pause             # houdt de run vast na de huidige beslissing
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 resume
 ```
 
 Een gepauzeerde run telt wel mee in de klok van de soak. Pauzeer dus alleen als je iets wilt
@@ -81,7 +81,7 @@ volledige commit, zonder offline inhaaltijd.
 ### Na de run
 
 ```powershell
-uv run python -m jerba.cli --db data/m1c/soak.sqlite3 report
+uv run python -m jerba.cli --db data/trials/m1c/soak.sqlite3 report
 uv run python -m jerba.cli unload --model qwen3:8b    # geeft RAM/VRAM weer vrij
 ```
 
@@ -153,8 +153,8 @@ De criteria waren voorstellen van de agent en zijn niet expliciet door de lead b
 Vervolg: een analyse van de opgenomen beslissingen liet zien dat het voedsel op tick 226 op was en
 dat uitnodigen maar bij 30 van de 830 aanroepen mogelijk was. De technische lead sloot M1 daarna af
 met vastgelegde afwijkingen; de open punten gaan naar Phase 2. Zie
-[ADR 0006](decisions/0006-m1-closed-with-deviations.md) en
-[ADR 0007](decisions/0007-phase-2-living-world.md).
+[ADR 0006](../decisions/0006-m1-closed-with-deviations.md) en
+[ADR 0007](../decisions/0007-phase-2-living-world.md).
 
 ## Beperkingen
 

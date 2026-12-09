@@ -30,7 +30,9 @@ from jerba.engine.simulation import apply, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m2b_demo.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m2b_demo.json").read_text(encoding="utf-8")
+    )
 
 
 def act(world, actor, kind, **fields):
@@ -56,7 +58,9 @@ def test_language_summary_and_legacy_prompts(config):
     assert "uitsluitend Nederlands" in messages[0]["content"]
     assert "Dag 1, 08:00" in messages[1]["content"]
     for file in ("m1b2", "m2a"):
-        old = WorldConfig.model_validate_json(Path(f"config/{file}.json").read_text()).world()
+        old = WorldConfig.model_validate_json(
+            Path(f"tests/fixtures/{file}.json").read_text()
+        ).world()
         view = observe(old, "mira")
         baseline = build_messages(view, OllamaSettings())
         assert baseline == build_messages(

@@ -21,7 +21,9 @@ from jerba.engine.simulation import apply, legal, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m2a.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m2a.json").read_text(encoding="utf-8")
+    )
 
 
 def minimal(branch):
@@ -78,7 +80,9 @@ def test_summary_marks_busy_people_and_closed_containers(config):
 
 
 def test_m1_prompt_is_unchanged_by_m2a():
-    m1 = WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    m1 = WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
     messages, _ = build_messages(observe(m1.world(), "mira"), OllamaSettings())
     assert messages[0]["content"] == SYSTEM
     data = json.loads(messages[1]["content"])

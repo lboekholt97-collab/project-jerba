@@ -3,7 +3,7 @@ import { neighborhood, paintNeighborhood } from "./neighborhood.js";
 
 const $ = id => document.getElementById(id);
 const labels = new Map(Object.entries({
-  wait: "Wachten", move: "Lopen", step: "Rondlopen", eat: "Eten", sleep: "Slapen", leisure: "Lezen",
+  wait: "Wachten", move: "Lopen", step: "Rondlopen", go: "Naar een plek lopen", eat: "Eten", sleep: "Slapen", leisure: "Lezen",
   create: "Iets maken", take: "Iets pakken", put: "Iets opbergen", give: "Iets geven",
   invite: "Een gesprek beginnen", accept: "In gesprek gaan", say: "Praten",
   decline: "Uitnodiging afslaan", end: "Gesprek afronden", meal: "Samen eten",

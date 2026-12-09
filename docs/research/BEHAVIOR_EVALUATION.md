@@ -33,7 +33,7 @@ Uses installed local qwen3:8b, 4K context, 256 output tokens, thinking off, temp
 seed 42, and two seconds between requests. Four goal requests plus at most twelve dialogue
 requests (two scenes of six utterances). Warm-up is separate. Expect approximately one minute
 plus loading. Ctrl+C preserves completed rows. Read timeout is 30 seconds; errors stop without
-retry. GPU logging is sampled telemetry, not a thermal limit. Reports go to data/behavior/.
+retry. GPU logging is sampled telemetry, not a thermal limit. Reports go to data/trials/behavior/.
 
 The goal fixtures offer several legitimate choices. Code checks membership, not personality.
 The two scenes are independent of goal selections and each other; no unapproved choice becomes

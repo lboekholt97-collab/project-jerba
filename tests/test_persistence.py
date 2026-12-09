@@ -15,7 +15,9 @@ from jerba.engine.configuration import WorldConfig
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1a.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1a.json").read_text(encoding="utf-8")
+    )
 
 
 @pytest.mark.parametrize("boundary", ["before_commit", "after_commit"])

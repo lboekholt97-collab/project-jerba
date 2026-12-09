@@ -19,7 +19,9 @@ from jerba.engine.simulation import apply, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
 
 
 def action(world, actor, kind, **fields):
@@ -354,7 +356,9 @@ def test_opt_in_and_old_worlds_reject_social_actions(config):
     with pytest.raises(ValidationError, match="require cognition"):
         WorldConfig.model_validate(config.model_dump() | {"cognition": False})
     for filename in ("m1a", "m1b1"):
-        legacy = WorldConfig.model_validate_json(Path(f"config/{filename}.json").read_text())
+        legacy = WorldConfig.model_validate_json(
+            Path(f"tests/fixtures/{filename}.json").read_text()
+        )
         world = legacy.world()
         assert not action(world, "mira", "invite", target="sam")[0].accepted
         assert not observe(world, "mira").conversations_enabled

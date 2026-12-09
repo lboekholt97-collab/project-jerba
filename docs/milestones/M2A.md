@@ -1,8 +1,8 @@
 # M2a — voorwerpen, eigendom en huishoudens
 
-Goedgekeurd op 7 december 2026: [ADR 0007](decisions/0007-phase-2-living-world.md).
+Goedgekeurd op 7 december 2026: [ADR 0007](../decisions/0007-phase-2-living-world.md).
 Eerste snede van Phase 2. Alles draait lokaal: de mock zonder GPU, of Ollama op `127.0.0.1`.
-De wereld is fictief (`config/m2a.json`). Echte personen of hun eigenschappen staan er niet in.
+De wereld is fictief (`tests/fixtures/m2a.json`). Echte personen of hun eigenschappen staan er niet in.
 
 ## Wat is er nieuw
 
@@ -21,7 +21,7 @@ De wereld is fictief (`config/m2a.json`). Echte personen of hun eigenschappen st
 | Prompt | Bovenaan een samenvatting in gewone taal: wie er is en kan praten, wat je draagt, welke containers open zijn, en of je een uitnodiging moet beantwoorden |
 | Rapport | Per actie hoe vaak die mogelijk was en hoe vaak gekozen, voedsel over de tijd, honger bij eten, gesprekken per paar |
 
-M1-werelden (`config/m1a.json`, `m1b1.json`, `m1b2.json`) werken precies zoals voorheen. Een
+M1-werelden (`tests/fixtures/m1a.json`, `m1b1.json`, `m1b2.json`) werken precies zoals voorheen. Een
 M1-database draait niet als M2a-wereld; begin voor M2a altijd met een nieuwe database.
 
 ## Voorbereiding
@@ -51,8 +51,8 @@ Gemeten na 59 aanroepen: `llama-server` 1806 MB in plaats van ruim 4 GB en groei
 ## Stap 0 — eerst met de mock (zonder GPU, een minuut)
 
 ```powershell
-uv run python -m jerba.cli --db data/m2a/mock.sqlite3 --config config/m2a.json run --steps 300 --delay 0
-uv run python -m jerba.cli --db data/m2a/mock.sqlite3 report
+uv run python -m jerba.cli --db data/trials/m2a/mock.sqlite3 --config tests/fixtures/m2a.json run --steps 300 --delay 0
+uv run python -m jerba.cli --db data/trials/m2a/mock.sqlite3 report
 ```
 
 Je ziet de inwoners pakken, eten, opbergen, lopen en praten. `status` toont wat iedereen draagt
@@ -61,7 +61,7 @@ en wat er in elke container zit.
 ## Stap 1 — repetitie met het model (ongeveer 20 minuten)
 
 ```powershell
-uv run python -m jerba.cli --db data/m2a/rehearsal.sqlite3 --config config/m2a.json soak --minutes 20
+uv run python -m jerba.cli --db data/trials/m2a/rehearsal.sqlite3 --config tests/fixtures/m2a.json soak --minutes 20
 ```
 
 Bekijk daarna het rapport (staat ook in `data\m2a\soak\<tijdstip>\`). Voor acceptatiepunt 5 kijken we naar:
@@ -80,7 +80,7 @@ gaan draaien.
 Nieuwe database, met dezelfde configuratie:
 
 ```powershell
-uv run python -m jerba.cli --db data/m2a/soak.sqlite3 --config config/m2a.json soak --minutes 120
+uv run python -m jerba.cli --db data/trials/m2a/soak.sqlite3 --config tests/fixtures/m2a.json soak --minutes 120
 ```
 
 **Herstartstap**: druk na 5 tot 10 minuten op Ctrl+C. Het rapport van dat eerste stuk wordt geschreven.
@@ -93,7 +93,7 @@ Tijdens de run werken in een tweede terminal (zelfde `$env`-regels): `status`, `
 Na de run:
 
 ```powershell
-uv run python -m jerba.cli --db data/m2a/soak.sqlite3 report
+uv run python -m jerba.cli --db data/trials/m2a/soak.sqlite3 report
 uv run python -m jerba.cli unload --model qwen3:8b
 ```
 
@@ -121,7 +121,7 @@ uv run python -m jerba.cli unload --model qwen3:8b
 ## Repetitie (7 december 2026, ongeveer 10 minuten)
 
 Door de technische lead gedraaid en na ongeveer 10 minuten gestopt. Uitvoer:
-`data/m2a/soak/20261207-195159/` (buiten Git).
+`data/trials/m2a/soak/20261207-195159/` (buiten Git).
 
 | Meting | Uitkomst |
 |---|---|

@@ -18,7 +18,9 @@ from jerba.engine.simulation import apply, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1b1.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b1.json").read_text(encoding="utf-8")
+    )
 
 
 def test_rest_goal_survives_move_and_restart_until_actual_sleep_completes(config, tmp_path):
@@ -257,7 +259,7 @@ with Store(Path(sys.argv[1])) as store:
 
 
 def test_legacy_m1a_checkpoint_stays_legacy_without_fabricated_memory(tmp_path):
-    config = WorldConfig.model_validate_json(Path("config/m1a.json").read_text())
+    config = WorldConfig.model_validate_json(Path("tests/fixtures/m1a.json").read_text())
     path = tmp_path / "legacy.db"
     with Store(path, config) as store:
         store.step(MockProvider())

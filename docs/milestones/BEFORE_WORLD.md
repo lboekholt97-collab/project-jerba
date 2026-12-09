@@ -2,8 +2,8 @@
 
 Status op 7 december 2026, na de merge van M1c in `main` (`59ab76b`).
 Dit document begon als voorstel. De technische lead heeft daarna besloten M1 af te sluiten met
-vastgelegde afwijkingen: [ADR 0006](decisions/0006-m1-closed-with-deviations.md). In
-[ADR 0007](decisions/0007-phase-2-living-world.md) is Phase 2 opgedeeld; de eerste snede **M2a is
+vastgelegde afwijkingen: [ADR 0006](../decisions/0006-m1-closed-with-deviations.md). In
+[ADR 0007](../decisions/0007-phase-2-living-world.md) is Phase 2 opgedeeld; de eerste snede **M2a is
 goedgekeurd** en wordt gebouwd op `feat/m2a`.
 
 ## 1. Waar staan we

@@ -34,7 +34,7 @@ met echte modeldata.
 ## Wat de soak wel liet zien
 
 Uit de soak van 7 december 2026 (`qwen3:8b`, 13 minuten, rapport buiten Git in
-`data/m1c/soak/20261207-182607`):
+`data/trials/m1c/soak/20261207-182607`):
 
 - 830 modelaanroepen, 0 fouten, 0 door de breaker overgeslagen, 0 afgewezen door de engine.
 - Latentie p50 441 ms, p95 545 ms. Prompttokens 695 -> 708 (eerste naar laatste kwart).
@@ -73,10 +73,10 @@ Deze punten worden in het Phase 2-voorstel als eis of meetpunt opgenomen:
 
 ## Wat open blijft
 
-- De soakcriteria uit [M1C.md](../M1C.md) zijn nog steeds voorstellen. Ze worden voor de
+- De soakcriteria uit [M1C.md](../milestones/M1C.md) zijn nog steeds voorstellen. Ze worden voor de
   Phase 2-soak opnieuw voorgelegd.
 - De operationele marge voor RAM en schijfruimte (open P0 in
-  [PHASE_0_DECISION.md](../PHASE_0_DECISION.md)) is niet vastgelegd. Schijfruimte is niet gemeten.
+  [PHASE_0_DECISION.md](../milestones/PHASE_0_DECISION.md)) is niet vastgelegd. Schijfruimte is niet gemeten.
 - Opruimen: branch `feat/m1c` op GitHub, `gh` installeren, de tijdelijke pytest-map in Temp,
   oude testdatabases in `data/m1c`.
 

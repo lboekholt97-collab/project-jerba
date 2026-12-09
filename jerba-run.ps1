@@ -1,9 +1,10 @@
-# Eén commando voor de lokale demo: .\jerba start | stop | status [-Ollama] [-Fresh]
+# Eén commando voor de lokale demo: .\jerba start | stop | status | clean [-World <naam>] [-Ollama] [-Fresh]
 param(
-    [Parameter(Position = 0)][ValidateSet("start", "stop", "status")][string]$Command = "start",
+    [Parameter(Position = 0)][ValidateSet("start", "stop", "status", "clean")][string]$Command = "start",
+    [string]$World = "m3b_demo",  # een bestand in config/worlds (zonder .json) of config/private
     [switch]$Ollama,          # echte lokale modelbeslissingen via Ollama in plaats van de mock
     [switch]$NoBrowser,       # open de browser niet automatisch
-    [switch]$Fresh,         # begin met een nieuwe wereld (verwijdert de database van deze demo)
+    [switch]$Fresh,           # begin opnieuw: verwijdert alleen de database van deze wereld en provider
     [string]$Model = "qwen3:8b",
     [int]$Steps = 3600,
     [double]$Delay = 1,
@@ -15,9 +16,11 @@ Set-Location $PSScriptRoot
 $env:PYTHONPATH = "$PSScriptRoot\src"
 $env:UV_CACHE_DIR = "$PSScriptRoot\data\uv-cache"
 
-$name = if ($Ollama) { "ollama" } else { "demo" }   # mock en Ollama delen nooit een database
-$db = "data/m3a/$name-floor.sqlite3"
-New-Item -ItemType Directory -Force "data/m3a" | Out-Null
+# Wereld en provider zijn losse keuzes; elke combinatie krijgt een eigen map en database.
+$config = @("config/worlds/$World.json", "config/private/$World.json") | Where-Object { Test-Path $_ } | Select-Object -First 1
+$provider = if ($Ollama) { "ollama" } else { "mock" }
+$run = "data/runs/$World-$provider"
+$db = "$run/world.sqlite3"
 
 function Get-JerbaProcess {
     Get-CimInstance Win32_Process | Where-Object {
@@ -38,22 +41,30 @@ switch ($Command) {
         $found = @(Get-JerbaProcess)
         if ($found.Count) { Write-Host "Draait: $($found.Count) processen. Kijker: http://127.0.0.1:$Port/" }
         else { Write-Host "Er draait niets." }
+        Write-Host "Opgeslagen werelden:"; Get-ChildItem data/runs -Directory -ErrorAction SilentlyContinue | ForEach-Object { "  $($_.Name)" }
+    }
+    "clean" {
+        # Alleen testuitvoer; werelden in data/runs en proeven in data/trials blijven staan.
+        Get-ChildItem data/tmp -Force -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "data/tmp is leeggemaakt."
     }
     "start" {
+        if (-not $config) { throw "Onbekende wereld '$World'. Kies een bestand uit config/worlds of config/private." }
         Stop-Jerba
+        New-Item -ItemType Directory -Force $run | Out-Null
         if ($Fresh) { Remove-Item "$db*" -Force -ErrorAction SilentlyContinue }
         $base = @("run", "python", "-m", "jerba.cli", "--db", $db)
-        $sim = $base + @("--config", "config/m2c_demo.json", "run", "--steps", $Steps, "--delay", $Delay)
+        $sim = $base + @("--config", $config, "run", "--steps", $Steps, "--delay", $Delay)
         if ($Ollama) { $sim += @("--provider", "ollama", "--model", $Model) }
         Start-Process uv -ArgumentList $sim -WindowStyle Hidden `
-            -RedirectStandardOutput "data/m3a/$name.log" -RedirectStandardError "data/m3a/$name.err.log"
+            -RedirectStandardOutput "$run/sim.log" -RedirectStandardError "$run/sim.err.log"
         for ($i = 0; $i -lt 60 -and -not (Test-Path $db); $i++) { Start-Sleep -Milliseconds 500 }
-        if (-not (Test-Path $db)) { throw "Simulatie startte niet; zie data/m3a/$name.err.log" }
+        if (-not (Test-Path $db)) { throw "Simulatie startte niet; zie $run/sim.err.log" }
         Start-Sleep -Seconds 1
         Start-Process uv -ArgumentList ($base + @("viewer", "--port", $Port)) -WindowStyle Hidden `
-            -RedirectStandardOutput "data/m3a/viewer.log" -RedirectStandardError "data/m3a/viewer.err.log"
+            -RedirectStandardOutput "$run/viewer.log" -RedirectStandardError "$run/viewer.err.log"
         Start-Sleep -Seconds 2
         if (-not $NoBrowser) { Start-Process "http://127.0.0.1:$Port/" }
-        Write-Host "Draait op de achtergrond ($name). Stoppen: .\jerba stop   Logboek: data/m3a/$name.log"
+        Write-Host "Draait op de achtergrond ($World, $provider). Stoppen: .\jerba stop   Logboek: $run/sim.log"
     }
 }

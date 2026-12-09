@@ -1,6 +1,6 @@
 # Behavior probe 1: development-agent review
 
-Date: 2026-12-07. Source: data/behavior/20261207T135321444543Z/report.json.
+Date: 2026-12-07. Source: data/trials/behavior/20261207T135321444543Z/report.json.
 Reviewer: development agent, not a recorded product-owner acceptance. Original report preserved;
 its human_review remains pending. Model: Qwen3 8B, probe v1, fixed seed and temperature zero.
 

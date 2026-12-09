@@ -1,7 +1,7 @@
 # M1a — persistente mocksimulatie
 
 Architectuur en uitsluitend M1a goedgekeurd op 7 december 2026; zie
-[ADR 0001](decisions/0001-phase-0-proposal.md). Implementatie op `feat/m1a`.
+[ADR 0001](../decisions/0001-phase-0-proposal.md). Implementatie op `feat/m1a`.
 Backlog: M1-1/M1-2, observaties uit M1-3, activiteitenscheduling uit M1-4 en mockterminal uit M1-5.
 De gebruiker heeft op 7 december 2026 bevestigd dat de demo werkt en een push plus PR naar
 `main` gevraagd. Merge en vervolgimplementatie zijn niet inbegrepen. Geen inference, gesprekken,
@@ -20,7 +20,7 @@ uv run python -m jerba.cli status
 uv run python -m jerba.cli run --steps 40 --delay 0.25
 ```
 
-De eerste opdracht maakt `data/m1a/world.sqlite3` met de fictieve configuratie `config/m1a.json`.
+De eerste opdracht maakt `data/trials/m1a/world.sqlite3` met de fictieve configuratie `tests/fixtures/m1a.json`.
 De tweede toont de opgeslagen status zonder tijd te verplaatsen. De derde hervat dezelfde wereld.
 `Ctrl+C` stopt; opnieuw `run` hervat de laatste volledige commit. Geen offline inhaaltijd.
 `--steps` telt beslissingen, niet ticks; meerdere inwoners kunnen op dezelfde tick beslissen.
@@ -30,8 +30,8 @@ Bij iedere start worden geen nieuwe bewoners of voedsel toegevoegd.
 Een aparte verse wereld starten zonder de bestaande te verwijderen:
 
 ```powershell
-uv run python -m jerba.cli --db data/m1a/demo2.sqlite3 --config config/m1a.json run --steps 100
-uv run python -m jerba.cli --db data/m1a/demo2.sqlite3 status
+uv run python -m jerba.cli --db data/trials/m1a/demo2.sqlite3 --config tests/fixtures/m1a.json run --steps 100
+uv run python -m jerba.cli --db data/trials/m1a/demo2.sqlite3 status
 ```
 
 Configuratie wordt met de beginstaat opgeslagen. Hervatten gebruikt opgeslagen regels/configuratie;

@@ -151,7 +151,7 @@ def add_run_options(command: argparse.ArgumentParser) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Jerba — fictieve simulatie (M1a-M2a)")
-    parser.add_argument("--db", type=Path, default=Path("data/m1a/world.sqlite3"))
+    parser.add_argument("--db", type=Path, default=Path("data/runs/cli/world.sqlite3"))
     parser.add_argument(
         "--config", type=Path, help="Alleen fictieve JSON; moet bij herstart overeenkomen"
     )
@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("works", help="Toon voltooide creatieve werken (beheerder)")
     export = sub.add_parser("export", help="Exporteer een werk of alle werken als lokale galerie")
     export.add_argument("work", help="Werk-ID of all")
-    export.add_argument("--out", type=Path, default=Path("data/works"))
+    export.add_argument("--out", type=Path, default=Path("data/runs/works"))
     unload = sub.add_parser("unload", help="Laat Ollama het model uit RAM/VRAM halen")
     unload.add_argument("--model", default="qwen3:8b")
     soak = sub.add_parser("soak", help="Getimede run met Ollama, resource-samples en rapport")
@@ -226,7 +226,9 @@ def main(argv: list[str] | None = None) -> int:
                     pass
             return 0
         if args.config is not None or not args.db.exists():
-            config_path = args.config or Path(__file__).resolve().parents[3] / "config/m1a.json"
+            config_path = (
+                args.config or Path(__file__).resolve().parents[3] / "config/worlds/m3b_demo.json"
+            )
             config = WorldConfig.model_validate_json(config_path.read_text(encoding="utf-8"))
         with Store(args.db, config) as store:
             if args.command in {"works", "export"}:

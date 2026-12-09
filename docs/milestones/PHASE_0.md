@@ -16,7 +16,7 @@ the original inspection record.
 
 ## Evidence and environment
 
-Read all 1,463 lines / 24 sections of project-jerba.txt, the only original workspace file. PROJECT_PLAN.md was absent; a byte-identical copy now supplies the requested canonical name. No .git directory, application, tests, or dependency manifest existed.
+Read all 1,463 lines / 24 sections of docs/original/project-jerba.txt, the only original workspace file. PROJECT_PLAN.md was absent; a byte-identical copy now supplies the requested canonical name. No .git directory, application, tests, or dependency manifest existed.
 
 Observed: Windows NT build 26300; RTX 3070, 8,192 MiB VRAM, 6,902 MiB free at inspection; NVIDIA driver 621.40. Git, Python/py, uv, npm, Ollama, Docker, and code were not resolved on this shell's PATH. A Node executable belongs to Brackets; do not assume it is a supported project toolchain. dotnet is present but unnecessary. Common Git/Ollama/uv executable locations checked were also absent. This is not a complete installed-program inventory.
 

@@ -8,7 +8,7 @@ Vervolg op backlogitem M3a, [ADR 0009](0009-m2c-tile-movement-proposal.md) en
 
 ## Aanleiding
 
-In een mock-run van 400 beslissingen op `config/m2c_demo.json` met `floor_steps` gebruikten
+In een mock-run van 400 beslissingen op `config/worlds/m2c_demo.json` met `floor_steps` gebruikten
 de inwoners per 5×5-kamer 3 tot 9 van de 24 vrije tegels, vrijwel alleen in kolom x=4.
 Oorzaken:
 
@@ -72,7 +72,7 @@ en `git diff --check`.
 
 ## Bewijs increment 1 (9 december 2026)
 
-Op `feat/m3b-spots`, fixture [`config/m3b_demo.json`](../../config/m3b_demo.json) (fictief,
+Op `feat/m3b-spots`, fixture [`config/worlds/m3b_demo.json`](../../config/worlds/m3b_demo.json) (fictief,
 nieuwe database nodig). Plekken: bedden, kast, koelkasten, keukentafels, bureau, werktafel,
 banken, toonbank, cafétafel, winkelschap en een bankje op het plein. Een mock-run van
 400 beslissingen gaf 0 afwijzingen, 69 `go`-acties, 38 keer slapen en 32 keer eten.

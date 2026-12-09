@@ -227,7 +227,7 @@ def run(args: argparse.Namespace) -> int:
     cases = suite_cases(suite)
     sampler = GPUSampler(enabled=getattr(args, "sample_gpu", False))
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    folder = Path("data/benchmarks") / stamp
+    folder = Path("data/trials/benchmarks") / stamp
     folder.mkdir(parents=True)
     rows = []
     metadata = {

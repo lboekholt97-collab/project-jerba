@@ -2,12 +2,12 @@
 
 De lead heeft op 8 december 2026 **M2c geaccepteerd met inwoners die door elkaar heen lopen**:
 elkaar blokkeren is niet belangrijk voor deze simulatie. Statische obstakels en toegangsrechten
-blijven gelden. [ADR 0009](decisions/0009-m2c-tile-movement-proposal.md) registreert dit besluit.
+blijven gelden. [ADR 0009](../decisions/0009-m2c-tile-movement-proposal.md) registreert dit besluit.
 Backlog: **M2c**. Implementatie: `feat/m2c`; wijziging: `fix/m2c-pass-through`.
 
 ## Gedrag en grenzen
 
-`config/m2c_demo.json` is een fictieve wereld met versie `m2c` en expliciete
+`config/worlds/m2c_demo.json` is een fictieve wereld met versie `m2c` en expliciete
 `rules_version: m2c-2`. Daarmee blokkeren inwoners elkaar nooit.
 Gebruik een nieuwe database; bestaande M1/M2a/M2b-werelden behouden hun regels en laden zonder
 tegelvelden. Bestaande `m2c-1`-werelden houden hun oorspronkelijke botsingsregels voor exacte
@@ -49,10 +49,10 @@ Voer uit vanaf de projectmap. Kies voor een nieuwe demonstratie een nieuwe datab
 ```powershell
 $env:PYTHONPATH = "$PWD\src"
 $env:UV_CACHE_DIR = "$PWD\data\uv-cache"
-uv run python -m jerba.cli --db data/m2c/demo-pass-through.sqlite3 --config config/m2c_demo.json run --steps 80 --delay 0
-uv run python -m jerba.cli --db data/m2c/demo-pass-through.sqlite3 status
-uv run python -m jerba.cli --db data/m2c/demo-pass-through.sqlite3 run --steps 20 --delay 0
-uv run python -m jerba.cli --db data/m2c/demo-pass-through.sqlite3 report
+uv run python -m jerba.cli --db data/trials/m2c/demo-pass-through.sqlite3 --config config/worlds/m2c_demo.json run --steps 80 --delay 0
+uv run python -m jerba.cli --db data/trials/m2c/demo-pass-through.sqlite3 status
+uv run python -m jerba.cli --db data/trials/m2c/demo-pass-through.sqlite3 run --steps 20 --delay 0
+uv run python -m jerba.cli --db data/trials/m2c/demo-pass-through.sqlite3 report
 ```
 
 Dit gebruikt de bestaande mockprovider. De tweede `run` opent dezelfde database en hervat.
@@ -65,12 +65,12 @@ geblokkeerd en de uitgang staat op (2,1). De mock kan eerst iets maken; bij vert
 Mira via (0,0), (1,0), (2,0), (2,1) en vervolgens naar de gekoppelde ingang. Als Sam daar
 staat, loopt Mira gewoon door. De muur op (1,1) blijft een obstakel.
 
-Historische `m2c-1` CLI-proef: `data/m2c/demo-review-1.sqlite3`, 80 mockbeslissingen tot tick 68,
+Historische `m2c-1` CLI-proef: `data/trials/m2c/demo-review-1.sqlite3`, 80 mockbeslissingen tot tick 68,
 80 voorstellen geaccepteerd, 6 voltooide werken en matching replay in het bestaande rapport.
 Na heropenen nog 20 beslissingen: 100 totaal, tick 87, replay opnieuw gelijk.
 Deze telling betreft mockbeslissingen; de rapportkolom 'Modelaanroepen' is geen echte inferentie.
 
-Nieuwe `m2c-2` CLI-proef: `data/m2c/pass-through-review-1.sqlite3`, 80 beslissingen en na
+Nieuwe `m2c-2` CLI-proef: `data/trials/m2c/pass-through-review-1.sqlite3`, 80 beslissingen en na
 heropenen nog 20. Eindstand: tick 83, replay gelijk, 50 voltooide bewegingen, 0 `movement_wait`
 en 0 `movement_failed`. Beide bestaande `m2c-1`-demodatabases zijn afzonderlijk gecontroleerd:
 hun replay blijft gelijk onder de oorspronkelijke regels.
@@ -124,4 +124,4 @@ De volledige suite omvat historische persistence/replay, architectuur en M2b soc
 regressies. Geen nieuwe dependencies, echte modelrun, lange soak of grafische assets.
 De M2b-beperkingen in [M2B.md](M2B.md) blijven gelden. Geen uitspraak over natuurlijke
 langdurige variatie, bewegingsbalans of algemene modelkwaliteit. Acceptatie van M2c impliceert
-geen Phase 3-goedkeuring; het volgende voorstel staat in [ADR 0010](decisions/0010-phase3-observer-proposal.md).
+geen Phase 3-goedkeuring; het volgende voorstel staat in [ADR 0010](../decisions/0010-phase3-observer-proposal.md).

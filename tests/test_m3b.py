@@ -20,7 +20,7 @@ from jerba.engine.simulation import apply, prepare
 
 @pytest.fixture
 def raw_config():
-    return json.loads(Path("config/m3b_demo.json").read_text(encoding="utf-8"))
+    return json.loads(Path("config/worlds/m3b_demo.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture

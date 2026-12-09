@@ -18,7 +18,9 @@ from jerba.engine.configuration import WorldConfig
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
 
 
 def fake_ollama(contents, latency_tokens=300):
@@ -154,7 +156,7 @@ def test_cli_pause_resume_status_and_report(monkeypatch, tmp_path, capsys):
             monkeypatch,
             tmp_path,
             "--config",
-            "config/m1b2.json",
+            "tests/fixtures/m1b2.json",
             "run",
             "--steps",
             "4",
@@ -187,7 +189,9 @@ def test_soak_refuses_to_start_without_a_model(monkeypatch, tmp_path):
 
     monkeypatch.setattr(OllamaProvider, "probe", unreachable)
     with pytest.raises(SystemExit) as caught:
-        run_cli(monkeypatch, tmp_path, "--config", "config/m1b2.json", "soak", "--minutes", "1")
+        run_cli(
+            monkeypatch, tmp_path, "--config", "tests/fixtures/m1b2.json", "soak", "--minutes", "1"
+        )
     assert caught.value.code == 1
     with Store(tmp_path / "w.sqlite3") as store:
         assert store.state().decisions == 0  # a soak without a model would prove nothing
@@ -206,7 +210,7 @@ def test_run_with_unreachable_ollama_warns_and_waits(monkeypatch, tmp_path, caps
     code = run_cli(
         monkeypatch,
         tmp_path,
-        "--config", "config/m1b2.json",
+        "--config", "tests/fixtures/m1b2.json",
         "run", "--provider", "ollama", "--steps", "2", "--delay", "0",
     )  # fmt: skip
     out = capsys.readouterr().out
@@ -227,7 +231,9 @@ def test_soak_run_writes_samples_and_reports_even_when_interrupted(monkeypatch, 
         def row(self):
             return ["t", 0, 16000, 9000, 5000, 100, 4000, 8000, 55]
 
-    config = WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    config = WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
     provider = fake_ollama(['{"kind":"wait"}'] * 50)
     monkeypatch.setattr(cli, "make_provider", lambda *a, **k: provider)
     monkeypatch.setattr(cli, "Sampler", QuietSampler)

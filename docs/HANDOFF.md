@@ -1,17 +1,23 @@
 # Overdracht na M3a
 
-## Plekken, buitenruimte en gesprekken (ADR 0012, 9 december 2026)
+## Stand op 9 december 2026
 
-De lead keurde [ADR 0012](decisions/0012-spots-outdoors-dialogue.md) goed. Increment 1
-(plekken in ruimtes, actie `go`, regelversie `m3b-1`) staat op `feat/m3b-spots` met
-`config/m3b_demo.json`. De launcher gebruikt nog de M2c-demo. Volgende stap: increment 2,
-plekken tekenen en `go` animeren in de kijker. Daarna de buitenruimte en de gesprekken.
+- `main` bevat alles tot en met ADR 0012, increment 1 (plekken en `go`, regelversie `m3b-1`).
+- Opgeruimd: werelden staan in `config/worlds/`, historische fixtures in `tests/fixtures/`,
+  echte afbeeldingen in `config/private/` (niet in Git). Docs zijn verdeeld over
+  `milestones/`, `research/`, `decisions/` en `original/`. In `data/` staan `runs/` (per wereld
+  en provider), `trials/` (bewaarde metingen) en `tmp/` (testuitvoer). Zie de README.
+- `.\jerba start` draait nu `m3b_demo` met de mock. Andere werelden kies je met `-World`.
+- `uv run pytest` schrijft zonder extra opties naar `data/tmp/pytest`.
+- Volgende stap volgens de [bijgestelde ADR 0012](decisions/0012-spots-outdoors-dialogue.md):
+  de nieuwe wereld met buitenruimte, plekken en meubels in de kijker. Daarna de gesprekken,
+  en daarna een ADR voor de visuele fase. Echte profielen zijn uitgesteld.
 
 ## Vloerbeweging in de demo
 
 Met `.\jerba start` kunnen inwoners nu ook op gewone vloertegels stappen in kamers en op
 het plein. De deurmarkering is een smalle drempel. De launcher gebruikt hiervoor aparte
-werelden met de suffix `-floor.sqlite3`. Zie [M3A.md](M3A.md).
+werelden met de suffix `-floor.sqlite3`. Zie [M3A.md](milestones/M3A.md).
 
 ## Gedeelde kaart klaar voor beoordeling (9 december 2026)
 
@@ -19,13 +25,13 @@ Astra heeft op verzoek van de lead [ADR 0011](decisions/0011-shared-world-map-pr
 uitgevoerd op `feat/shared-world-map`. Start de demo met `.\jerba start` en kies **Hele wereld**.
 Selecteer een inwoner en klik op **Volgen** om de oversteek tussen huizen en plein te bekijken.
 De browserproef volgde Mira tot het café. Bediening, verificatie en grenzen staan in
-[M3A.md](M3A.md). De volgende stap is de kaart visueel beoordelen.
+[M3A.md](milestones/M3A.md). De volgende stap is de kaart visueel beoordelen.
 
 ## Eerder M3a-checkpoint
 
 De lead heeft op 8 december 2026 opdracht gegeven voor de lokale M3a-kijker.
 De implementatie staat op `main` bij commit `aba9279` en is klaar voor beoordeling door de lead.
-Start de simulatie en de browserkijker volgens [M3A.md](M3A.md). De kijker leest dezelfde
+Start de simulatie en de browserkijker volgens [M3A.md](milestones/M3A.md). De kijker leest dezelfde
 SQLite-database via een afzonderlijk proces. De volgende stap is de kijker beoordelen
 met de criteria uit [ADR 0010](decisions/0010-phase3-observer-proposal.md).
 
@@ -40,7 +46,7 @@ Sol draaide drie voorbereide scènes met de fictieve Mira en Sam (hobby, appel, 
 elk twee keer per taal en per prompt. Elke scène begon met twee vooraf geschreven
 uitspraken. Het model koos vervolgens maximaal vier acties met beperkte alternatieven.
 Per run is een nieuwe M2c-database gebruikt. Zelfde modeldigest en Ollama-versie als in
-[het Phase 0-besluit](PHASE_0_DECISION.md), temperatuur 0,5 en context 4096.
+[het Phase 0-besluit](milestones/PHASE_0_DECISION.md), temperatuur 0,5 en context 4096.
 
 | Prompt | Taal | Modelaanroepen | Letterlijk herhaalde uitspraken | Zelf afgerond | p95 |
 |---|---|---:|---:|---:|---:|
@@ -55,8 +61,8 @@ scène die het model zelf niet afsloot tot de beurtlimiet. De twee Nederlandse a
 waren beide afscheidsscènes. Alle 24 databases replayden exact en de 94 modelaanroepen
 hadden nul providerfouten en nul engineafwijzingen. Dit zijn korte voorbereide
 gesprekken. De alternatieve prompt draaide uitsluitend in de proef. Lokale scripts,
-rapporten en databases staan onder `data/m3a/dialogue-u16k_4gv/` en
-`data/m3a/dialogue-prompt-xfxfaz53/`.
+rapporten en databases staan onder `data/trials/m3a/dialogue-u16k_4gv/` en
+`data/trials/m3a/dialogue-prompt-xfxfaz53/`.
 
 **Voor Astra:** beoordeel de eerste snede van de gedeelde kaart in
 [ADR 0011](decisions/0011-shared-world-map-proposal.md). Het voorstel bevat het startpunt
@@ -77,9 +83,9 @@ van de lead (zie [ADR 0010](decisions/0010-phase3-observer-proposal.md)).
   hetzelfde beeld staan, met zichtbare verbindingen, zodat een oversteek als lopen leest. Dit raakt
   de kijker (één gezamenlijke kaart) en mogelijk de wereldlayout (kamerposities in de config).
   De `Hele wereld`-weergave is een tussenstap: alle kamers tegelijk, nog zonder gedeelde kaart.
-- **Starten:** `.\jerba start` is de snelle route, zie [M3A.md](M3A.md). `-Ollama` en `-Fresh`
+- **Starten:** `.\jerba start` is de snelle route, zie [M3A.md](milestones/M3A.md). `-Ollama` en `-Fresh`
   zijn te combineren: `.\jerba start -Ollama -Fresh` wist alleen de Ollama-database
-  (`data/m3a/ollama.sqlite3`), nooit de mockdemo.
+  (`data/trials/m3a/ollama.sqlite3`), nooit de mockdemo.
 
 ## Historische overdracht na M2c
 
@@ -90,13 +96,13 @@ met de wijziging dat inwoners elkaar niet blokkeren: de simulatie is belangrijke
 
 - M2c is gebouwd op `feat/m2c`; wijziging op `fix/m2c-pass-through`. Nieuwe fixture: versie
   `m2c`, expliciete `rules_version: m2c-2`, uitsluitend headless.
-- Nieuwe fictieve fixture `config/m2c_demo.json`; begin met een nieuwe database.
+- Nieuwe fictieve fixture `config/worlds/m2c_demo.json`; begin met een nieuwe database.
 - Grids, posities, vaste BFS-volgorde, lopen per tick, toegangscontrole bij oversteken en
   atomair herstel/replay zijn geïmplementeerd. Inwoners mogen dezelfde tegel delen; alleen
   statische obstakels en toegangsrechten begrenzen lopen. Oude `m2c-1`-databases behouden
   de oorspronkelijke botsingsregels en blijven replaybaar. Start voor de wijziging een nieuwe database.
 - De beheerderterminal toont kamer, coördinaten, lopende bestemming en bewegingsuitkomst.
-- Handleiding, exacte regels, bewijs en beperkingen: [M2C.md](M2C.md).
+- Handleiding, exacte regels, bewijs en beperkingen: [M2C.md](milestones/M2C.md).
 - Checks na de wijziging: Ruff lint/format en diff-controle geslaagd, 385 tests geslaagd;
   34 M2c-tests inclusief harde procesexit, dubbele requests en 1.000 mockbeslissingen/replay.
   Nieuwe CLI-proef: 80 beslissingen + heropenen en 20 hervatten, replay gelijk op tick 83;
@@ -108,7 +114,7 @@ met de wijziging dat inwoners elkaar niet blokkeren: de simulatie is belangrijke
 
 ## Historische overdracht na M2b
 
-Bijgewerkt op 7 december 2026. Lees AGENTS.md, PROJECT_PLAN.md, docs/PHASE_0.md en
+Bijgewerkt op 7 december 2026. Lees AGENTS.md, PROJECT_PLAN.md, docs/milestones/PHASE_0.md en
 [ADR 0008](decisions/0008-m2b-time-leisure-social.md) voor de autorisatie en invarianten.
 
 ## Wat is uitgevoerd
@@ -119,8 +125,8 @@ Bijgewerkt op 7 december 2026. Lees AGENTS.md, PROJECT_PLAN.md, docs/PHASE_0.md 
 - Alle zes stappen van M2b zijn op opdracht van de lead ge?mplementeerd: Nederlands,
   geven, tijd/vrije tijd, gesprekshistorie, samen eten, tekenen/beats/knutselen en export.
 - Nieuwe wereldversie m2b-1, nieuwe database nodig. Bestaande M1/M2a-werelden blijven werken.
-- Zie [M2B.md](M2B.md) voor commando's, exacte grenzen, tests en modelmetingen.
-- Echte-modelvoorbeelden: `data/m2b/atelier/index.html` (buiten Git), met drie voltooide werken.
+- Zie [M2B.md](milestones/M2B.md) voor commando's, exacte grenzen, tests en modelmetingen.
+- Echte-modelvoorbeelden: `data/trials/m2b/atelier/index.html` (buiten Git), met drie voltooide werken.
   De modellen maken eenvoudige blokvormen en stappenpatronen; dit zijn geen hoogwaardige assets.
 
 ## Gemeten beperkingen
@@ -146,5 +152,5 @@ Eerst een volgende opdracht van de lead; geen automatische uitbreiding naar grap
 echte profielen, economie of vrije constructie.
 
 Checks op deze machine: `uv run ruff check .`, `uv run ruff format --check .`,
-`uv run pytest -p no:cacheprovider --basetemp data/<nieuwe-map>`, `git diff --check`.
+`uv run pytest`, `git diff --check`.
 Er zijn 349 tests geslaagd; standaard Temp en pytest-cache hebben permissieproblemen.

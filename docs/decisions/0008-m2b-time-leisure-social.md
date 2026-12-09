@@ -18,7 +18,7 @@ schrijver van wereldstaat; modellen leveren begrensde voorstellen en creatieve d
 De repetitie had 87% `move`; de verkorte soak 78,3% van de modelkeuzes. In de soak waren alle
 24 uitspraken Engels, met 22 unieke teksten maar veel inhoudelijke herhaling. Appels en soep
 werden beloofd zonder overdracht. Gesprekken bestaan nu uit hoogstens zes uitspraken en het
-model ziet de laatste vier. Zie [M2A.md](../M2A.md) voor meetduur en beperkingen: de twee-uurs
+model ziet de laatste vier. Zie [M2A.md](../milestones/M2A.md) voor meetduur en beperkingen: de twee-uurs
 gate is niet gehaald. Deze waarnemingen motiveren het voorstel; ze bewijzen geen oorzaken.
 
 ## Opdeling en kleine stappen

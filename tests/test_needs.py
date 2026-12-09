@@ -14,7 +14,7 @@ from jerba.engine.simulation import apply, prepare
 
 
 def config_with(**mira):
-    raw = json.loads(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    raw = json.loads(Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8"))
     raw["inhabitants"][0].update(mira)
     assert raw["inhabitants"][0]["id"] == "mira"
     return WorldConfig.model_validate(raw)

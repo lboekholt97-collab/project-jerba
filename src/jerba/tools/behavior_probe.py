@@ -279,7 +279,7 @@ def main() -> None:
     args = parser.parse_args()
     if not math.isfinite(args.pause_seconds) or not 0 <= args.pause_seconds <= 60:
         parser.error("--pause-seconds must be finite and between 0 and 60")
-    folder = Path("data/behavior") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+    folder = Path("data/trials/behavior") / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     folder.mkdir(parents=True)
     report = {
         "probe_version": 2 if args.scenes == "seeded" else 1,

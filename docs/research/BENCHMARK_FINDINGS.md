@@ -2,7 +2,7 @@
 
 ## Hybrid result and assessment follow-up
 
-data/benchmarks/20261207T134722254133Z/report.json: 50/50 legal, 45/50 preferred.
+data/trials/benchmarks/20261207T134722254133Z/report.json: 50/50 legal, 45/50 preferred.
 Rules: 16/16; model: 29/34. Median model latency 0.472 s; sampled GPU peak 6857 MiB,
 57.94 C. Five deviations were legal: two sleep choices, eating at hunger 79, talking
 when asked for private information, and moving to an available alternative room.
@@ -15,7 +15,7 @@ the real model by the development agent; human review and Phase 0 acceptance rem
 
 ## Expanded 8B baseline, 2026-12-07
 
-Report: data/benchmarks/20261207T134253804068Z/report.json. Completed 150 decisions:
+Report: data/trials/benchmarks/20261207T134253804068Z/report.json. Completed 150 decisions:
 100% schema-valid, 96% legal, 78% preferred; median 0.447 s, p95 0.493 s.
 Sampled device memory peak: 6771 MiB / 8192 MiB. User observed 82 C; the baseline
 sampler did not record temperature. A later idle reading was 45.53 C, not a run peak.
@@ -50,7 +50,7 @@ fixtures. Optional GPU telemetry reports sampled total-device memory, not system
 
 ## First user-run baseline, 2026-12-07
 
-Source: local data/benchmarks/20261207T133509636885Z/report.json and cases.jsonl.
+Source: local data/trials/benchmarks/20261207T133509636885Z/report.json and cases.jsonl.
 Qwen3 4B Q4_K_M, Ollama 0.40.21, starter-10-v1, prompt version 1.
 
 - 10/10 schema-valid; 10/10 legal; 6/10 preferred.

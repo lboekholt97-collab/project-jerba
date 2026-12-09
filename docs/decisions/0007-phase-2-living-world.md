@@ -95,7 +95,7 @@ Alle getallen zijn fictieve ontwikkelwaarden, versie `m2a-1`, en staan in de con
 
 ### Wereld en configuratie
 
-- Een nieuwe fictieve configuratie `config/m2a.json`, bijvoorbeeld: twee huizen (woonkamer, keuken,
+- Een nieuwe fictieve configuratie `tests/fixtures/m2a.json`, bijvoorbeeld: twee huizen (woonkamer, keuken,
   slaapkamer), een plein, een café en een winkel. Samen ongeveer 9 kamers met reistijden.
 - Voorstel: **drie fictieve inwoners**, waarvan twee in één huishouden. Zo zijn huishoudens en
   populatieconfiguratie echt getest. Geen echte personen of hun eigenschappen.
@@ -181,7 +181,7 @@ vijf inwoners of echte personen; creatie; groepschat; reflectie; nieuwe dependen
 2. Acties `take`, `put`, `eat` uit inventaris; aanvoer; invariant- en privacytests.
 3. Regels uit ADR 0006: eetdrempel, energie bij lopen, reistijd, onderweg, uitnodigen.
 4. Observatie met samenvatting, schema per observatie, behoeftenbeleid.
-5. Rapportuitbreiding, `config/m2a.json`, gids `docs/M2A.md`, repetitie en soak met de lead.
+5. Rapportuitbreiding, `tests/fixtures/m2a.json`, gids `docs/milestones/M2A.md`, repetitie en soak met de lead.
 
 Eén agent, branch `feat/m2a` vanaf `main`. Geen push, PR of merge zonder aparte autorisatie.
 
@@ -213,7 +213,7 @@ commit `3734d58` in Git. De lead koos ze voorlopig te laten staan; hun plek is e
 
 ## Aanvulling na implementatie van M2a (2026-12-07)
 
-Geïmplementeerd op `feat/m2a`; zie [M2A.md](../M2A.md). Afwijkingen en aanvullingen ten opzichte van
+Geïmplementeerd op `feat/m2a`; zie [M2A.md](../milestones/M2A.md). Afwijkingen en aanvullingen ten opzichte van
 het voorstel, geen van alle buiten de scope van M2a:
 
 - **Versie en M1-compatibiliteit.** Een configuratie met `"version": "m2a"` krijgt regelversie `m2a-1`.
@@ -243,7 +243,7 @@ het voorstel, geen van alle buiten de scope van M2a:
 - **Prompt-cache (eerste soakpoging).** Ook zonder mmap groeide `llama-server` in 3 minuten tot
   ongeveer 8 GB: de prompt-cache van llama.cpp (`--cache-ram`, standaard 8192 MiB). Op aanwijzing
   van de agent zette de technische lead `LLAMA_ARG_CACHE_RAM=1024` als gebruikersvariabele en
-  herstartte Ollama: daarna 1806 MB, latentie gelijk. De eerste soakpoging (`data/m2a/soak.sqlite3`)
+  herstartte Ollama: daarna 1806 MB, latentie gelijk. De eerste soakpoging (`data/trials/m2a/soak.sqlite3`)
   telt niet mee; de soak start opnieuw met een nieuwe database.
 
 ## Besluit over de soakduur (2026-12-07)
@@ -252,6 +252,6 @@ De lead meldde: "ik heb net een soak gedaan van ~15 minuten weer incl herstart. 
 hem niet laten lopen want ik heb het gevoel dat het allemaal wel goed gaat lol."
 Daarmee is besloten de run niet te verlengen. De meetbestanden van `soak2.sqlite3` bevatten
 273 seconden sampledekking over twee delen (ongeveer 5 min 24 s van starts tot rapporten),
-niet 15 minuten. Zie [M2A.md](../M2A.md) voor de zeven criteria en herstartbewijs.
+niet 15 minuten. Zie [M2A.md](../milestones/M2A.md) voor de zeven criteria en herstartbewijs.
 De eis van 120 minuten is niet gehaald; langdurige stabiliteit blijft onbewezen.
 Dit legt geen afsluiting van M2a of goedkeuring van M2b vast.

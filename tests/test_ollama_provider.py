@@ -20,7 +20,9 @@ from jerba.engine.observations import observe
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1b2.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1b2.json").read_text(encoding="utf-8")
+    )
 
 
 def provider_for(handler, **settings):

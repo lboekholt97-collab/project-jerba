@@ -33,7 +33,7 @@ remains room based. Graphics and later phases require separate approval.
 - In a mock-driven fixture, demonstrate an unobstructed walk, a detour, an unreachable destination, a contested doorway and a denied crossing. At every committed step, each inhabitant occupies exactly one walkable tile and no tile holds two inhabitants.
 - Interrupt a walk immediately before and after a crossing commit. Resume and compare positions, pending activities and ordered events with an uninterrupted run. Replay must match without model calls.
 - Verify that the inhabitant outside a private room receives no interior layout or occupant details in choices, observations or rejection messages. Count provider calls during an accepted multi-tile walk to verify that individual steps require none.
-- Run existing M2b social and creative activity regression checks alongside the new fixture. Report M2c movement results separately from the behavioral and timing limits recorded in [M2B.md](../M2B.md).
+- Run existing M2b social and creative activity regression checks alongside the new fixture. Report M2c movement results separately from the behavioral and timing limits recorded in [M2B.md](../milestones/M2B.md).
 
 ## Lead decision requested
 
@@ -45,7 +45,7 @@ Start implementation only after the lead records approval. Give the coding model
 
 ### 1. Load a tiled world
 
-Read `config/m2b_demo.json`, `engine/configuration.py`, `domain/world.py` and `adapters/sqlite/store.py` under the existing package layout (`src/jerba` for Python files). Introduce a fictional `config/m2c_demo.json` using version `m2c` and rules version `m2c-1`. Define width, height, blocked coordinates, starting positions and one paired doorway per connected room pair. Use zero-based integer coordinates with x increasing east and y increasing south. Keep tile data optional for historical configurations and required for M2c. Search for every use of `M2B_VERSION`, including in items, living and cognition, so the new version inherits all three behaviors.
+Read `tests/fixtures/m2b_demo.json`, `engine/configuration.py`, `domain/world.py` and `adapters/sqlite/store.py` under the existing package layout (`src/jerba` for Python files). Introduce a fictional `config/worlds/m2c_demo.json` using version `m2c` and rules version `m2c-1`. Define width, height, blocked coordinates, starting positions and one paired doorway per connected room pair. Use zero-based integer coordinates with x increasing east and y increasing south. Keep tile data optional for historical configurations and required for M2c. Search for every use of `M2B_VERSION`, including in items, living and cognition, so the new version inherits all three behaviors.
 
 Done when the fixture round-trips through a new Store and tests reject a blocked start, duplicate start, out-of-bounds doorway and missing reverse connection. Load a historical configuration and checkpoint through the same public entry points.
 
@@ -82,7 +82,7 @@ Ruff lint/format and diff checks pass. Hard process exits before/after commits a
 4 and 5, stable-ID retries and recorded-decision replay match the uninterrupted control.
 The 1,000-decision M2c mock run preserves tile invariants and replays state and events exactly.
 The CLI demo ran 80 decisions, then reopened and resumed for 20; replay matches at tick 87.
-See [M2C.md](../M2C.md) for commands, costs and limits. These are mock-based implementation
+See [M2C.md](../milestones/M2C.md) for commands, costs and limits. These are mock-based implementation
 results, not lead acceptance, real-model movement measurements or Phase 3 authorization.
 
 The acceptance amendment above supersedes the original actor-collision, unique tile occupancy

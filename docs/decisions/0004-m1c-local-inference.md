@@ -88,7 +88,7 @@ met opgeslagen beslissingen en rollback bij onderbroken commit. Vereiste checks:
 
 1. Providerconfiguratie, `ollama_provider.py` met promptbouw en foutclassificatie, tests.
 2. Circuit-breaker in checkpoint, opslag van ruwe beslissing, replaytests.
-3. CLI-commando's, soakscript, gids `docs/M1C.md`, backlog en goedkeuringsregistratie.
+3. CLI-commando's, soakscript, gids `docs/milestones/M1C.md`, backlog en goedkeuringsregistratie.
 
 Eén agent, branch `feat/m1c`, geen push/PR/merge zonder nieuwe autorisatie.
 
@@ -125,7 +125,7 @@ zijn gecorrigeerd zonder de scope van dit ADR te verruimen.
 De technische lead zei "lever maar op" na de soak. Dit autoriseert alleen het pushen van `feat/m1c`
 en het openen van een PR naar `main`. Mergen is niet geautoriseerd en vraagt een aparte opdracht.
 De soak duurde ongeveer 13 minuten in plaats van twee uur; dat is een open punt, geen geslaagde
-twee-uurs soak (zie docs/BACKLOG.md en docs/M1C.md).
+twee-uurs soak (zie docs/BACKLOG.md en docs/milestones/M1C.md).
 
 Aanvulling: daarna schreef de technische lead "merge maar hoor". Dat autoriseert het mergen van
 `feat/m1c` in `main` (zonder force-push of herschrijven van geschiedenis). `gh` is niet

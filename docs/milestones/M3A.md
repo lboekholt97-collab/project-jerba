@@ -9,21 +9,20 @@ Open PowerShell in de projectmap en gebruik het startscript. Het zet de omgeving
 draait simulatie en kijker op de achtergrond en opent de browser.
 
 ```powershell
-.\jerba start            # mockdemo; hervat bij de laatst opgeslagen tick
-.\jerba start -Ollama    # lokale Ollama-beslissingen (eigen database, model qwen3:8b)
-.\jerba start -Fresh     # nieuwe wereld; verwijdert de database van deze demo
-.\jerba stop             # stopt alles (ook als je het venster al sloot)
-.\jerba status
+.\jerba start                    # wereld m3b_demo met de mock; hervat bij de laatste tick
+.\jerba start -World m2c_demo    # een andere wereld uit config/worlds (of config/private)
+.\jerba start -Ollama            # lokale Ollama-beslissingen (eigen database, model qwen3:8b)
+.\jerba start -Fresh             # opnieuw beginnen met deze wereld en provider
+.\jerba stop                     # stopt alles (ook als je het venster al sloot)
+.\jerba status                   # wat draait er en welke werelden zijn opgeslagen
+.\jerba clean                    # maakt data/tmp leeg (testuitvoer)
 ```
 
 Extra opties: `-Model <naam>`, `-Steps <n>`, `-Delay <seconden>`, `-Port <n>`, `-NoBrowser`.
-Logboeken staan in `data/m3a/`. Het script start altijd eerst met opruimen van lopende
-Jerba-processen. De handmatige stappen hieronder blijven werken.
-
-De demo met vloerbeweging gebruikt `demo-floor.sqlite3` of `ollama-floor.sqlite3`.
-De eerste start maakt die wereld aan en volgende starts hervatten haar. Inwoners kunnen
-per beurt naar een aangrenzende vrije tegel lopen in hun kamer of op het plein. Een groen streepje
-markeert een deur. De straten op de kaart tonen de oversteek tussen twee ruimtes.
+Wereld en provider zijn losse keuzes. Elke combinatie krijgt een eigen map
+`data/runs/<wereld>-<mock|ollama>/` met `world.sqlite3` en logboeken, dus mock- en modelruns
+lopen nooit door elkaar. Het script stopt altijd eerst lopende Jerba-processen.
+De handmatige stappen hieronder blijven werken. Oudere M3a-databases staan in `data/trials/m3a/`.
 
 ## Start de demo handmatig
 
@@ -39,13 +38,13 @@ databasenaam en de deterministische mockprovider. De pauze tussen beslissingen m
 het lopen en de gesprekken goed te volgen.
 
 ```powershell
-uv run python -m jerba.cli --db data/m3a/demo-floor.sqlite3 --config config/m2c_demo.json run --steps 3600 --delay 1
+uv run python -m jerba.cli --db data/runs/m2c_demo-mock/world.sqlite3 --config config/worlds/m2c_demo.json run --steps 3600 --delay 1
 ```
 
 Start in het tweede venster de kijker zodra de database bestaat.
 
 ```powershell
-uv run python -m jerba.cli --db data/m3a/demo-floor.sqlite3 viewer
+uv run python -m jerba.cli --db data/runs/m2c_demo-mock/world.sqlite3 viewer
 ```
 
 Open [de wereldkijker](http://127.0.0.1:8765/) in een recente desktop- of mobiele browser
@@ -123,5 +122,5 @@ tick 19 op, zonder oude tekstballonnen te herhalen. De mobiele indeling is gecon
 bij een breedte van 390 pixels.
 De verificatie gebruikte mockbeslissingen en een voorbereid gesprek.
 
-Backlog **M3a**. De [scope en acceptatiecriteria](decisions/0010-phase3-observer-proposal.md)
+Backlog **M3a**. De [scope en acceptatiecriteria](../decisions/0010-phase3-observer-proposal.md)
 gelden voor de lokale beheerder.

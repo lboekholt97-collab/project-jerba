@@ -92,7 +92,9 @@ def start_walk(world, goal=False):
 
 @pytest.fixture
 def tiled_config():
-    return WorldConfig.model_validate_json(Path("config/m2c_demo.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("config/worlds/m2c_demo.json").read_text(encoding="utf-8")
+    )
 
 
 @pytest.fixture
@@ -158,7 +160,9 @@ def test_floor_step_enters_an_ordinary_tile_after_one_tick(tiled_config, room):
 
 @pytest.mark.parametrize("fixture", ["m1a.json", "m2a.json", "m2b_demo.json"])
 def test_historical_config_and_checkpoint_without_tile_fields(fixture, tmp_path):
-    config = WorldConfig.model_validate_json(Path("config", fixture).read_text(encoding="utf-8"))
+    config = WorldConfig.model_validate_json(
+        Path("tests/fixtures", fixture).read_text(encoding="utf-8")
+    )
     path = tmp_path / "old.db"
     with Store(path, config) as store:
         old = asdict(store.state())

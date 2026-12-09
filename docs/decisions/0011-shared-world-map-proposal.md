@@ -44,4 +44,4 @@ De kijker zoekt voor elk wederzijds deurpaar één pad over vrije kaarttegels en
 dezelfde punten voor de terugweg. De bestaande negen kamer-ID's en kamerafmetingen tot
 5 × 5 passen in deze plaatsing. Bij een onbekende indeling of onbereikbaar deurpaar
 toont de kijker het bestaande kameroverzicht. De bediening en uitgevoerde proeven
-staan in [de kijkerhandleiding](../M3A.md).
+staan in [de kijkerhandleiding](../milestones/M3A.md).

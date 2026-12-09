@@ -17,7 +17,9 @@ from jerba.engine.simulation import apply, legal, prepare
 
 @pytest.fixture
 def config():
-    return WorldConfig.model_validate_json(Path("config/m1a.json").read_text(encoding="utf-8"))
+    return WorldConfig.model_validate_json(
+        Path("tests/fixtures/m1a.json").read_text(encoding="utf-8")
+    )
 
 
 def assert_invariants(world):
