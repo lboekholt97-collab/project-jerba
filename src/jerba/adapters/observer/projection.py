@@ -21,6 +21,18 @@ def _inhabitant(world: World, actor: Inhabitant) -> dict:
     if activity and activity.kind == "move" and activity.target:
         destination = activity.target
         route = tiles.exit_path(world, actor.id, destination) or []
+    # A short walk can start and finish between two polls. Keep its possible
+    # approach from this checkpoint so the viewer can match the recorded steps.
+    grid = world.rooms[actor.room].grid
+    approaches = (
+        {
+            target: [asdict(point) for point in path]
+            for target, door in grid.doorways.items()
+            if (path := tiles.path(grid, actor.position, door)) is not None
+        }
+        if grid and destination is None
+        else {}
+    )
     return {
         "id": actor.id,
         "name": actor.name,
@@ -30,6 +42,7 @@ def _inhabitant(world: World, actor: Inhabitant) -> dict:
         "destination": destination,
         "walk": activity.action_id if destination is not None else None,
         "route": [asdict(point) for point in route],
+        "approaches": approaches,
         "needs": {"hunger": actor.hunger, "energy": actor.energy, "leisure": actor.leisure},
     }
 

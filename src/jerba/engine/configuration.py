@@ -113,6 +113,7 @@ class HouseholdConfig(Boundary):
 
 
 class RulesConfig(Boundary):
+    floor_steps: bool = False
     wait_ticks: Duration = 1
     move_ticks: Duration = 2
     eat_ticks: Duration = 2
@@ -158,6 +159,8 @@ class WorldConfig(Boundary):
 
     @model_validator(mode="after")
     def references(self) -> "WorldConfig":
+        if self.rules.floor_steps and self.rules_version != M2C_PASS_THROUGH_VERSION:
+            raise ValueError("Floor steps require pass-through tile rules")
         if self.rules_version is not None and self.version != "m2c":
             raise ValueError("Explicit movement rules require version m2c")
         if self.version == "m1" and self.language != "en":

@@ -3,7 +3,7 @@ import { neighborhood, paintNeighborhood } from "./neighborhood.js";
 
 const $ = id => document.getElementById(id);
 const labels = new Map(Object.entries({
-  wait: "Wachten", move: "Lopen", eat: "Eten", sleep: "Slapen", leisure: "Lezen",
+  wait: "Wachten", move: "Lopen", step: "Rondlopen", eat: "Eten", sleep: "Slapen", leisure: "Lezen",
   create: "Iets maken", take: "Iets pakken", put: "Iets opbergen", give: "Iets geven",
   invite: "Een gesprek beginnen", accept: "In gesprek gaan", say: "Praten",
   decline: "Uitnodiging afslaan", end: "Gesprek afronden", meal: "Samen eten",
@@ -25,18 +25,32 @@ function node(tag, text, cls) {
   return el;
 }
 
-// Confirm each waypoint with a committed step of the same walk. On a gap or
-// a new walk without its starting snapshot, land directly on the checkpoint.
+// Only animate points confirmed by committed steps of the same walk.
 function committedMotion(before, after, events, now) {
-  if (!before?.walk) return;
+  if (!before) return;
+  if (before.room === after.room &&
+    Math.abs(before.position.x-after.position.x)+Math.abs(before.position.y-after.position.y) === 1 &&
+    events.some(e => e.actor === after.id && e.kind === "completed" && e.action === "step")) {
+    const points = [before,after].map(a => ({...a.position,room:a.room}));
+    return {points,start:now,weights:1,duration:260};
+  }
   const steps = events.filter(e => e.actor === after.id && e.action === "move" &&
     (e.kind === "movement_step" || e.kind === "completed"));
-  if (!steps.length || steps.some(e => e.walk !== before.walk)) return;
+  if (!steps.length) return;
+  const walk = steps[0].walk;
+  if (steps.some(e => e.walk !== walk)) return;
+  let destination = before.destination, route = before.route;
+  if (walk !== before.walk) {
+    if (!events.some(e => e.kind === "started" && e.walk === walk && e.room === before.room)) return;
+    destination = steps.at(-1).kind === "completed" ? after.room : after.destination;
+    route = before.approaches?.[destination];
+    if (!route) return;
+  }
   const points = [{...before.position, room: before.room}];
   let index = 0;
   for (const step of steps) {
     const position = step.kind === "completed"
-      ? roomById(step.room)?.doorways[before.room] : before.route[index++];
+      ? roomById(step.room)?.doorways[before.room] : route[index++];
     if (!position) return;
     points.push({...position, room: step.room});
   }
@@ -46,7 +60,7 @@ function committedMotion(before, after, events, now) {
   if (crosses) {
     const door = roomById(before.room)?.doorways[after.room];
     const departure = points.at(-2);
-    if (!door || before.destination !== after.room || departure.x !== door.x || departure.y !== door.y) return;
+    if (!door || destination !== after.room || departure.x !== door.x || departure.y !== door.y) return;
   }
   // Give the final door-to-door segment enough frames even in a multi-step commit.
   const weights = points.length-1 + (crosses ? 4 : 0);

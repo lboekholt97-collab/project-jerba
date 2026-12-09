@@ -54,7 +54,11 @@ def prepare(world: World) -> tuple[str, list[Event]]:
                     events.extend(update_goal(world, actor_id, movement))
                 actor.activity = None
                 continue
-            if activity.kind == "move":
+            if activity.kind == "step":
+                assert activity.target is not None
+                actor.position = tiles.floor_steps(world, actor_id)[activity.target]
+                actor.energy = max(0, actor.energy - world.rules.move_energy_extra)
+            elif activity.kind == "move":
                 assert activity.target is not None
                 actor.room = activity.target
             elif activity.kind in {"eat", "meal"}:
@@ -135,6 +139,8 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
         )
     if action.goal and not goal_allowed(world, actor_id, action.goal.kind, action.goal.target):
         return False
+    if action.kind == "step":
+        return action.target in tiles.floor_steps(world, actor_id)
     if action.kind == "move":
         return (
             action.target in world.rooms[actor.room].neighbors
@@ -244,6 +250,8 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
     elif action.kind == "meal_accept":
         events.extend(living.start_meal(world, world.meals[action.meal_id], action_id))
     if action.kind in conversations.SOCIAL_ACTIONS | {"meal_invite", "meal_decline", "meal_accept"}:
+        duration = 1
+    elif action.kind == "step":
         duration = 1
     elif action.kind == "move":
         assert action.target is not None

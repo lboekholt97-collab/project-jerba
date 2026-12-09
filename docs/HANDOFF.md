@@ -1,5 +1,11 @@
 # Overdracht na M3a
 
+## Vloerbeweging in de demo
+
+Met `.\jerba start` kunnen inwoners nu ook op gewone vloertegels stappen in kamers en op
+het plein. De deurmarkering is een smalle drempel. De launcher gebruikt hiervoor aparte
+werelden met de suffix `-floor.sqlite3`. Zie [M3A.md](M3A.md).
+
 ## Gedeelde kaart klaar voor beoordeling (9 december 2026)
 
 Astra heeft op verzoek van de lead [ADR 0011](decisions/0011-shared-world-map-proposal.md)
@@ -50,6 +56,23 @@ rapporten en databases staan onder `data/m3a/dialogue-u16k_4gv/` en
 in de code en de controle voor één zichtbare wandeling van huis via het plein naar
 het café. De keuze is GPT-6.2 Astra met High reasoning voor ontwerp en review. De lead
 beoordeelt M3a en beslist over de uitvoering van het kaartvoorstel.
+
+## Gebruikersfeedback na eerste proef met de kijker (8 december 2026)
+
+Dit zijn waarnemingen en wensen, geen goedgekeurd scope; elke uitbreiding vraagt een voorstel
+van de lead (zie [ADR 0010](decisions/0010-phase3-observer-proposal.md)).
+
+- **Gesprekken:** blijven vaag en herhalend. Dit is dezelfde beperking als in de M2b-metingen
+  hieronder, maar nu zichtbaar in de kijker. Mogelijke richtingen (nog niet gekozen): minder
+  frequente spreekbeurten, herhalingsdetectie of sterkere gespreksgeschiedenis in de prompt. Bijv: ik houd van x, waar houd jij van? Ik houd van y, waar houd jij van? Ik houd van x, vind jij y leuk? etc,
+- **Wereldindeling:** de kamers staan nu als losse blokjes naast elkaar en de inwoners lijken
+  "hier en daar te spawnen". Gewenst: één samenhangende omgeving waarin huisjes en kamers op
+  hetzelfde beeld staan, met zichtbare verbindingen, zodat een oversteek als lopen leest. Dit raakt
+  de kijker (één gezamenlijke kaart) en mogelijk de wereldlayout (kamerposities in de config).
+  De `Hele wereld`-weergave is een tussenstap: alle kamers tegelijk, nog zonder gedeelde kaart.
+- **Starten:** `.\jerba start` is de snelle route, zie [M3A.md](M3A.md). `-Ollama` en `-Fresh`
+  zijn te combineren: `.\jerba start -Ollama -Fresh` wist alleen de Ollama-database
+  (`data/m3a/ollama.sqlite3`), nooit de mockdemo.
 
 ## Historische overdracht na M2c
 

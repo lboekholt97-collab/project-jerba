@@ -86,6 +86,7 @@ class Observation:
     meal: tuple[str, str, str, int] | None = None  # ID, inviter, target, deadline
     meal_invitees: tuple[str, ...] = ()
     visible_works: tuple[tuple[str, str, str, str], ...] = ()  # ID, medium, title, description
+    floor_steps: tuple[str, ...] = ()
 
 
 def present(world: World, viewer: Inhabitant, other: Inhabitant) -> bool:
@@ -179,6 +180,7 @@ def observe(world: World, actor_id: str) -> Observation:
         if items.enabled(world)
         else (),
         language=world.language,
+        floor_steps=tuple(tiles.floor_steps(world, actor_id)),
         living_enabled=living.enabled(world),
         time_of_day=living.clock(world) if living.enabled(world) else (1, 0, "night"),
         leisure=actor.leisure,

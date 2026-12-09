@@ -151,6 +151,8 @@ def action_schema(o: Observation) -> dict:
             "additionalProperties": False,
         }
     branches = [_branch("wait", **goal)]
+    if o.floor_steps:
+        branches.append(_branch("step", ("target",), target={"enum": list(o.floor_steps)}))
     if o.destinations:
         branches.append(_branch("move", ("target",), target={"enum": list(o.destinations)}, **goal))
     if o.items_enabled:
@@ -334,6 +336,8 @@ def build_messages(
             previous_claims=tuple(previous),
         )
         data = asdict(view)
+        if not view.floor_steps:
+            data.pop("floor_steps")
         data.pop("cognition")
         data.pop("conversations_enabled")
         system = SYSTEM
@@ -346,6 +350,8 @@ def build_messages(
             data.pop("present")  # people carries the same with IDs
             data.pop("food")  # M2a food lives in containers
             system = SYSTEM_M2A
+            if view.floor_steps:
+                system += "\nUse step with a direction from floor_steps to walk around here."
             if living:
                 system += LIVING_INSTRUCTIONS
             if language == "nl":

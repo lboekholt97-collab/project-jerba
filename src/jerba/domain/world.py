@@ -107,6 +107,7 @@ class Rules:
     day_ticks: int = 240
     start_hour: int = 8
     works_per_actor: int = 12
+    floor_steps: bool = False
 
 
 @dataclass

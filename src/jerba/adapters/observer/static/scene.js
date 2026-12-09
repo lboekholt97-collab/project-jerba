@@ -102,8 +102,10 @@ export function drawRoom(ctx, room, actors, selected, ox, oy, scale) {
     for (let y = 0; y < h; y++) {
       face(floor[(x+y)%2], [point(x,y),point(x+1,y),point(x+1,y+1),point(x,y+1)], "#b9a784");
       if (doors.has(x + "," + y)) {
-        block(x+.15,y+.15,.7,.7,.1,.5,["#88b19c","#779986","#779986"]);
-        block(x+.29,y+.29,.42,.42,.6,.8,["#b9d1b6","#b9d1b6","#b9d1b6"]);
+        const side = x === 0 || x === w-1;
+        const sx = side ? (x === 0 ? .02 : .85) : .12;
+        const sy = side ? .12 : (y === 0 ? .02 : .85);
+        block(x+sx,y+sy,side ? .13 : .76,side ? .76 : .13,0,1,["#629580","#547c69","#547c69"]);
       }
     }
   }

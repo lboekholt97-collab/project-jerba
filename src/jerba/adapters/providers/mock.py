@@ -33,6 +33,9 @@ class MockProvider:
             if o.leisure <= min(35, o.leisure_start_max) and "read" in o.hobbies:
                 return Action(kind="leisure", hobby="read").model_dump_json()
         if o.conversations_enabled:
+            if o.floor_steps and not o.conversation and o.decision % 4 == 1:
+                direction = o.floor_steps[(o.decision // 4) % len(o.floor_steps)]
+                return Action(kind="step", target=direction).model_dump_json()
             social = self._social(o)
             if social is not None:
                 return social.model_dump_json()

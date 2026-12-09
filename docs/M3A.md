@@ -20,6 +20,11 @@ Extra opties: `-Model <naam>`, `-Steps <n>`, `-Delay <seconden>`, `-Port <n>`, `
 Logboeken staan in `data/m3a/`. Het script start altijd eerst met opruimen van lopende
 Jerba-processen. De handmatige stappen hieronder blijven werken.
 
+De demo met vloerbeweging gebruikt `demo-floor.sqlite3` of `ollama-floor.sqlite3`.
+De eerste start maakt die wereld aan en volgende starts hervatten haar. Inwoners kunnen
+per beurt naar een aangrenzende vrije tegel lopen in hun kamer of op het plein. Een groen streepje
+markeert een deur. De straten op de kaart tonen de oversteek tussen twee ruimtes.
+
 ## Start de demo handmatig
 
 Open twee PowerShell-vensters in de projectmap. Voer **in beide vensters** deze regels uit.
@@ -34,13 +39,13 @@ databasenaam en de deterministische mockprovider. De pauze tussen beslissingen m
 het lopen en de gesprekken goed te volgen.
 
 ```powershell
-uv run python -m jerba.cli --db data/m3a/demo.sqlite3 --config config/m2c_demo.json run --steps 3600 --delay 1
+uv run python -m jerba.cli --db data/m3a/demo-floor.sqlite3 --config config/m2c_demo.json run --steps 3600 --delay 1
 ```
 
 Start in het tweede venster de kijker zodra de database bestaat.
 
 ```powershell
-uv run python -m jerba.cli --db data/m3a/demo.sqlite3 viewer
+uv run python -m jerba.cli --db data/m3a/demo-floor.sqlite3 viewer
 ```
 
 Open [de wereldkijker](http://127.0.0.1:8765/) in een recente desktop- of mobiele browser
@@ -98,7 +103,8 @@ naar het plein. Een tweede database met een afwijkende kamer-ID opende het
 miniatuuroverzicht en kon naar een detailkamer schakelen.
 
 De 393 tests, Ruff lint en de formatcontrole slaagden. Een hele wandeling tussen twee
-polls kan direct op de eindpositie verschijnen als de kijker de begintoestand miste.
+polls kan de kijker ook animeren wanneer alle stappen van dezelfde wandeling zichtbaar
+zijn vanaf het vorige checkpoint. Bij ontbrekende stappen toont hij de eindpositie.
 
 ## Verificatie op 8 december 2026
 

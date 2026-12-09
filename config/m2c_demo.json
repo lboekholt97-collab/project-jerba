@@ -5,6 +5,7 @@
   "cognition": true,
   "conversations": true,
   "rules": {
+    "floor_steps": true,
     "move_ticks": 1,
     "eat_min_hunger": 30,
     "move_energy_extra": 1,

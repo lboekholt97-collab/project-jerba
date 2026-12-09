@@ -16,7 +16,7 @@ $env:PYTHONPATH = "$PSScriptRoot\src"
 $env:UV_CACHE_DIR = "$PSScriptRoot\data\uv-cache"
 
 $name = if ($Ollama) { "ollama" } else { "demo" }   # mock en Ollama delen nooit een database
-$db = "data/m3a/$name.sqlite3"
+$db = "data/m3a/$name-floor.sqlite3"
 New-Item -ItemType Directory -Force "data/m3a" | Out-Null
 
 function Get-JerbaProcess {
@@ -41,7 +41,7 @@ switch ($Command) {
     }
     "start" {
         Stop-Jerba
-        if ($Fresh) { Remove-Item "data/m3a/$name.sqlite3*" -Force -ErrorAction SilentlyContinue }
+        if ($Fresh) { Remove-Item "$db*" -Force -ErrorAction SilentlyContinue }
         $base = @("run", "python", "-m", "jerba.cli", "--db", $db)
         $sim = $base + @("--config", "config/m2c_demo.json", "run", "--steps", $Steps, "--delay", $Delay)
         if ($Ollama) { $sim += @("--provider", "ollama", "--model", $Model) }

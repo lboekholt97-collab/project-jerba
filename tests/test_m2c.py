@@ -123,6 +123,7 @@ def test_reject_invalid_tiles(tiled_config, problem):
         raw["inhabitants"][0]["position"] = dict(room["grid"]["blocked"][0])
     elif problem == "duplicate":
         raw["rules_version"] = M2C_VERSION  # original worlds reject duplicate starts
+        raw["rules"]["floor_steps"] = False
         raw["inhabitants"][1]["position"] = raw["inhabitants"][0]["position"]
     elif problem == "doorway":
         room["grid"]["doorways"]["noord_woonkamer"] = {"x": 5, "y": 0}
@@ -134,6 +135,25 @@ def test_reject_invalid_tiles(tiled_config, problem):
         raw["inhabitants"][0]["position"] = None
     with pytest.raises(ValidationError):
         WorldConfig.model_validate(raw)
+
+
+@pytest.mark.parametrize("room", ["noord_slaapkamer", "plein"])
+def test_floor_step_enters_an_ordinary_tile_after_one_tick(tiled_config, room):
+    world = tiled_config.world()
+    mira = world.inhabitants["mira"]
+    mira.room, mira.position = room, Position(0, 0)
+    for other in ("sam", "lot"):
+        world.inhabitants[other].activity = Activity("rest", "wait", 4)
+    assert "south" in observe(world, "mira").floor_steps
+    assert "west" not in observe(world, "mira").floor_steps
+    raw = '{"kind":"step","target":"south"}'
+    assert apply(world, "mira", "walk", raw)[0].accepted
+    assert mira.position == Position(0, 0)
+    prepare(world)
+    assert world.tick == 1 and mira.room == room and mira.position == Position(0, 1)
+    assert mira.position not in world.rooms[room].grid.doorways.values()
+    world.rules.floor_steps = False
+    assert not apply(world, "mira", "old-rules", raw)[0].accepted
 
 
 @pytest.mark.parametrize("fixture", ["m1a.json", "m2a.json", "m2b_demo.json"])
