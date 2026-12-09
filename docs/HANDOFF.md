@@ -1,10 +1,45 @@
 # Overdracht na M3a
 
 De lead heeft op 8 december 2026 opdracht gegeven voor de lokale M3a-kijker.
-De implementatie staat op `feat/m3a-observer` en is klaar voor beoordeling door de lead.
+De implementatie staat op `main` bij commit `aba9279` en is klaar voor beoordeling door de lead.
 Start de simulatie en de browserkijker volgens [M3A.md](M3A.md). De kijker leest dezelfde
 SQLite-database via een afzonderlijk proces. De volgende stap is de kijker beoordelen
 met de criteria uit [ADR 0010](decisions/0010-phase3-observer-proposal.md).
+
+## Taalproef en overdracht naar Astra (9 december 2026)
+
+**Model voor de inwoners:** behoud `qwen3:8b` Q4_K_M via Ollama. De Engelse hobby- en
+appelscènes lazen in deze proef natuurlijker. In het Engels herhaalden beide inwoners
+hun afscheid tot aan de beurtlimiet. Ook kwamen verzonnen details voor, zoals een
+optreden in het café. De proef geeft onvoldoende reden om de standaardtaal te wijzigen.
+
+Sol draaide drie voorbereide scènes met de fictieve Mira en Sam (hobby, appel, afscheid),
+elk twee keer per taal en per prompt. Elke scène begon met twee vooraf geschreven
+uitspraken. Het model koos vervolgens maximaal vier acties met beperkte alternatieven.
+Per run is een nieuwe M2c-database gebruikt. Zelfde modeldigest en Ollama-versie als in
+[het Phase 0-besluit](PHASE_0_DECISION.md), temperatuur 0,5 en context 4096.
+
+| Prompt | Taal | Modelaanroepen | Letterlijk herhaalde uitspraken | Zelf afgerond | p95 |
+|---|---|---:|---:|---:|---:|
+| Bestaand | Nederlands | 24 | 5 | 0/6 | 1338 ms |
+| Bestaand | Engels | 24 | 6 | 0/6 | 1217 ms |
+| Expliciet reageren en stoppen | Nederlands | 22 | 1 | 2/6 | 2483 ms |
+| Expliciet reageren en stoppen | Engels | 24 | 8 | 0/6 | 1348 ms |
+
+Een herhaling is een modeluitspraak die letterlijk eerder in dezelfde scène voorkwam,
+inclusief de twee vooraf geschreven uitspraken. In beide promptvarianten ging elke
+scène die het model zelf niet afsloot tot de beurtlimiet. De twee Nederlandse afsluitingen
+waren beide afscheidsscènes. Alle 24 databases replayden exact en de 94 modelaanroepen
+hadden nul providerfouten en nul engineafwijzingen. Dit zijn korte voorbereide
+gesprekken. De alternatieve prompt draaide uitsluitend in de proef. Lokale scripts,
+rapporten en databases staan onder `data/m3a/dialogue-u16k_4gv/` en
+`data/m3a/dialogue-prompt-xfxfaz53/`.
+
+**Voor Astra:** beoordeel de eerste snede van de gedeelde kaart in
+[ADR 0011](decisions/0011-shared-world-map-proposal.md). Het voorstel bevat het startpunt
+in de code en de controle voor één zichtbare wandeling van huis via het plein naar
+het café. De keuze is GPT-6.2 Astra met High reasoning voor ontwerp en review. De lead
+beoordeelt M3a en beslist over de uitvoering van het kaartvoorstel.
 
 ## Historische overdracht na M2c
 
