@@ -5,6 +5,7 @@ from collections import deque
 from jerba.domain.world import (
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_DIALOGUE_VERSION,
     M3B_VERSION,
     Container,
     Grid,
@@ -30,11 +31,16 @@ def floor_steps(world: World, actor_id: str) -> dict[str, Position]:
 
 
 def enabled(world: World) -> bool:
-    return world.rules_version in {M2C_VERSION, M2C_PASS_THROUGH_VERSION, M3B_VERSION}
+    return world.rules_version in {
+        M2C_VERSION,
+        M2C_PASS_THROUGH_VERSION,
+        M3B_VERSION,
+        M3B_DIALOGUE_VERSION,
+    }
 
 
 def spots_enabled(world: World) -> bool:
-    return world.rules_version == M3B_VERSION
+    return world.rules_version in {M3B_VERSION, M3B_DIALOGUE_VERSION}
 
 
 def spot_here(world: World, actor_id: str) -> str | None:

@@ -1,7 +1,7 @@
 {
   "fictional": true,
   "version": "m2c",
-  "rules_version": "m3b-1",
+  "rules_version": "m3b-2",
   "cognition": true,
   "conversations": true,
   "rules": {

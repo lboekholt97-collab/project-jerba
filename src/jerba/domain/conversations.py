@@ -4,7 +4,15 @@ import unicodedata
 
 from jerba.domain import items
 from jerba.domain.cognition import remember
-from jerba.domain.world import CONVERSATION_VERSION, Claim, Conversation, Event, World, can_enter
+from jerba.domain.world import (
+    CONVERSATION_VERSION,
+    M3B_DIALOGUE_VERSION,
+    Claim,
+    Conversation,
+    Event,
+    World,
+    can_enter,
+)
 
 SOCIAL_ACTIONS = frozenset({"invite", "accept", "decline", "end", "say"})
 TURN_LIMIT = 6
@@ -15,6 +23,31 @@ CONVERSATION_TICKS = 16
 COOLDOWN_TICKS = 8
 # M2a: someone briefly busy can still be invited and keeps a pending invitation open.
 BRIEF_ACTIONS = frozenset({"eat", "take", "put"})
+# m3b-2 (ADR 0012): shorter talks, a rest per pair and no literal repeats in one talk.
+# Fictional development values: 40 ticks are four simulated hours at 240 ticks per day.
+DIALOGUE_TURN_LIMIT = 4
+PAIR_COOLDOWN_TICKS = 40
+
+
+def dialogue_rules(world: World) -> bool:
+    return world.rules_version == M3B_DIALOGUE_VERSION
+
+
+def turn_limit(world: World) -> int:
+    return DIALOGUE_TURN_LIMIT if dialogue_rules(world) else TURN_LIMIT
+
+
+def pair_key(a: str, b: str) -> str:
+    return "|".join(sorted((a, b)))
+
+
+def normalized(text: str) -> str:
+    """Case, spacing and punctuation do not make a sentence new."""
+    return "".join(ch for ch in text.casefold() if ch.isalnum())
+
+
+def repeated(c: Conversation, text: str) -> bool:
+    return any(normalized(claim.text) == normalized(text) for claim in c.claims)
 
 
 def current(world: World, actor: str) -> Conversation | None:
@@ -36,6 +69,8 @@ def invite_allowed(world: World, actor: str, target: str) -> bool:
         return False
     room = world.inhabitants[actor].room
     if any(p in (m.inviter, m.target) for m in world.meals.values() for p in (actor, target)):
+        return False
+    if dialogue_rules(world) and world.tick < world.pair_cooldowns.get(pair_key(actor, target), 0):
         return False
     return actor != target and all(
         available(world, a, room)
@@ -70,11 +105,12 @@ def allowed(
         kind == "say"
         and c.status == "active"
         and c.next_speaker == actor
-        and c.turns < TURN_LIMIT
+        and c.turns < turn_limit(world)
         and text is not None
         and 0 < len(text) <= TEXT_LIMIT
         and bool(text.strip())
         and not any(unicodedata.category(ch).startswith("C") for ch in text)
+        and not (dialogue_rules(world) and repeated(c, text))
     )
 
 
@@ -100,6 +136,8 @@ def close(world: World, c: Conversation, actor: str, action_id: str, reason: str
     result = event(world, c, actor, action_id, f"conversation_{reason}")
     for participant in c.participants:
         world.inhabitants[participant].conversation_cooldown = world.tick + COOLDOWN_TICKS
+    if dialogue_rules(world):
+        world.pair_cooldowns[pair_key(*c.participants)] = world.tick + PAIR_COOLDOWN_TICKS
     del world.conversations[c.id]
     return result
 
@@ -152,6 +190,6 @@ def apply_social(
     c.claims = (c.claims + [claim])[-CONTEXT_LIMIT:]
     c.next_speaker = recipient
     events = [event(world, c, actor, action_id, "claim", claim)]
-    if c.turns == TURN_LIMIT:
+    if c.turns == turn_limit(world):
         events.append(close(world, c, actor, action_id, "limit"))
     return events

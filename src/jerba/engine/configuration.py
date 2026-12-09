@@ -11,6 +11,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_DIALOGUE_VERSION,
     M3B_VERSION,
     RULES_VERSION,
     Container,
@@ -161,7 +162,7 @@ class WorldConfig(Boundary):
     fictional: bool
     version: Literal["m1", "m2a", "m2b", "m2c"] = "m1"
     # Absent in original configurations: preserve their rules when replaying them.
-    rules_version: Literal["m2c-1", "m2c-2", "m3b-1"] | None = None
+    rules_version: Literal["m2c-1", "m2c-2", "m3b-1", "m3b-2"] | None = None
     language: Literal["en", "nl"] = "en"
     craft_materials: dict[Identifier, Annotated[int, Field(ge=1, le=5)]] = Field(
         default_factory=dict
@@ -181,10 +182,10 @@ class WorldConfig(Boundary):
             raise ValueError("Floor steps require pass-through tile rules")
         if self.rules_version is not None and self.version != "m2c":
             raise ValueError("Explicit movement rules require version m2c")
-        if self.rules_version != M3B_VERSION and (
+        if self.rules_version not in {M3B_VERSION, M3B_DIALOGUE_VERSION} and (
             any(c.spot for c in self.containers) or any(r.grid and r.grid.spots for r in self.rooms)
         ):
-            raise ValueError("Spots require rules version m3b-1")
+            raise ValueError("Spots require rules version m3b-1 or later")
         if self.version == "m1" and self.language != "en":
             raise ValueError("World language requires M2")
         if self.version not in {"m2b", "m2c"} and (

@@ -10,6 +10,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_DIALOGUE_VERSION,
     M3B_VERSION,
     Container,
     World,
@@ -26,6 +27,7 @@ def enabled(world: World) -> bool:
         M2C_VERSION,
         M2C_PASS_THROUGH_VERSION,
         M3B_VERSION,
+        M3B_DIALOGUE_VERSION,
     }
 
 

@@ -191,7 +191,7 @@ def test_buurt_map_is_consistent(buurt):
     """Presentation data: rooms cover blocked outdoor tiles and paired doors touch."""
     world = buurt.world()
     outside = world.rooms["buiten"]
-    assert world.rules_version == M3B_VERSION and outside.map == Position(0, 0)
+    assert world.rules_version == "m3b-2" and outside.map == Position(0, 0)
 
     def on_map(room_id, tile):
         origin = world.rooms[room_id].map
@@ -262,3 +262,60 @@ def test_projection_reports_spot_walks_and_map(raw_config, tmp_path):
         assert all(e["action"] == "go" for e in steps)
         room = next(r for r in after["rooms"] if r["id"] == "noord_slaapkamer")
         assert room["spots"]["kast"]["position"] == {"x": 2, "y": 2} and room["map"] is None
+
+
+def talk(world, rules):
+    """Mira and Sam share the bedroom; Lot is kept busy elsewhere."""
+    from jerba.domain.world import M3B_DIALOGUE_VERSION
+
+    world.rules_version = M3B_DIALOGUE_VERSION if rules == "m3b-2" else M3B_VERSION
+    world.inhabitants["sam"].activity = None
+    assert apply(world, "mira", "inv", '{"kind":"invite","target":"sam"}')[0].accepted
+    world.inhabitants["mira"].activity = None
+    raw = '{"kind":"accept","conversation_id":"conversation:inv"}'
+    assert apply(world, "sam", "acc", raw)[0].accepted
+    world.inhabitants["sam"].activity = None
+
+
+def say(world, actor, action_id, text):
+    raw = json.dumps({"kind": "say", "conversation_id": "conversation:inv", "text": text})
+    outcome, events = apply(world, actor, action_id, raw)
+    world.inhabitants[actor].activity = None
+    return outcome.accepted, events
+
+
+def test_m3b2_rejects_literal_repeats_and_stops_after_four_turns(world):
+    talk(world, "m3b-2")
+    assert say(world, "mira", "s1", "Ik teken graag vogels.")[0]
+    assert not say(world, "sam", "s2", "ik teken graag vogels")[0]  # case and punctuation
+    assert say(world, "sam", "s2b", "Welke vogels teken je?")[0]
+    assert say(world, "mira", "s3", "Vooral meeuwen.")[0]
+    accepted, events = say(world, "sam", "s4", "Mooi, tot later!")
+    assert accepted and any(e.kind == "conversation_limit" for e in events)
+    assert not world.conversations
+
+
+def test_m3b2_pair_rests_before_talking_again(world):
+    from jerba.domain.conversations import PAIR_COOLDOWN_TICKS
+
+    talk(world, "m3b-2")
+    assert apply(world, "mira", "bye", '{"kind":"end","conversation_id":"conversation:inv"}')[
+        0
+    ].accepted
+    world.inhabitants["mira"].activity = None
+    ended = world.tick
+    world.tick = ended + 10  # past the personal cooldown, inside the pair rest
+    assert not observe(world, "mira").invitees
+    world.tick = ended + PAIR_COOLDOWN_TICKS
+    assert "sam" in observe(world, "mira").invitees
+
+
+def test_m3b1_keeps_the_original_conversation_rules(world):
+    talk(world, "m3b-1")
+    assert say(world, "mira", "s1", "Hallo.")[0]
+    assert say(world, "sam", "s2", "Hallo.")[0]  # repeats were allowed before m3b-2
+    for i, actor in enumerate(["mira", "sam", "mira"]):
+        assert say(world, actor, f"x{i}", f"Zin {i}.")[0]
+    accepted, events = say(world, "sam", "s6", "Dag!")
+    assert accepted and any(e.kind == "conversation_limit" for e in events)  # after six turns
+    assert not world.pair_cooldowns

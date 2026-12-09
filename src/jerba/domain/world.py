@@ -14,6 +14,7 @@ M2B_VERSION = "m2b-1"
 M2C_VERSION = "m2c-1"
 M2C_PASS_THROUGH_VERSION = "m2c-2"
 M3B_VERSION = "m3b-1"  # pass-through tiles plus spots (ADR 0012)
+M3B_DIALOGUE_VERSION = "m3b-2"  # m3b-1 plus shorter, non-repeating conversations
 
 
 @dataclass(frozen=True)
@@ -240,6 +241,7 @@ class World:
     works: dict[str, Work] = field(default_factory=dict)
     meals: dict[str, MealInvitation] = field(default_factory=dict)
     craft_materials: dict[str, int] = field(default_factory=dict)
+    pair_cooldowns: dict[str, int] = field(default_factory=dict)  # "a|b" -> first free tick
 
 
 @dataclass(frozen=True)
