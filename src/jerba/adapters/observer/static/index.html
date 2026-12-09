@@ -21,8 +21,9 @@
         <div class="scene-head"><div><p class="eyebrow" id="access">Kamer</p><h2 id="room-name">Wereld laden…</h2></div>
           <label class="picker">Weergave<select id="rooms" disabled></select></label>
         </div>
-        <div id="stage"><canvas id="scene" aria-label="Isometrische kamer. Selecteer een inwoner in de lijst onder de kamer."></canvas>
-          <div id="bubbles" aria-live="polite"></div></div>
+        <div id="viewport"><div id="stage"><canvas id="scene" aria-label="Isometrische weergave. Selecteer een inwoner in de lijst."></canvas>
+          <div id="map-labels" hidden></div>
+          <div id="bubbles" aria-live="polite"></div></div></div>
         <div id="overview" hidden></div>
         <div class="scene-foot"><span id="occupancy">— inwoners in beeld</span><span id="tick">Tick —</span></div>
       </section>

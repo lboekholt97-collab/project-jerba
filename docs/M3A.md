@@ -48,11 +48,13 @@ op hetzelfde apparaat. Gebruik bij een bezette poort bijvoorbeeld `viewer --port
 
 - Klik op een figuur of kies een naam onder **Inwoners**. Het paneel toont kamer, tegel,
   huidige activiteit en de opgeslagen waarden voor honger, energie en vrije tijd.
-- De kijker opent op **Hele wereld**: alle kamers staan tegelijk in beeld, met bijbehorende
-  tekstballonnen en de recente activiteit van de hele wereld. Klik op een kamernaam of kies
-  onder **Weergave** één kamer voor een grotere weergave.
-- Kies **Volgen** om mee te gaan bij een oversteek; dit schakelt naar de kamerweergave. Via
-  **Weergave** kies je zelf het uitzicht en stopt het volgen. Groene vloertegels markeren deuren.
+- De kijker opent op **Hele wereld**. In de M2c-demo staan beide huizen, het plein,
+  het café en de winkel op één kaart. Paden verbinden de groene deurtegels. Op een smal scherm
+  kun je horizontaal schuiven. Klik op een kamernaam of kies onder **Weergave** een detailkamer.
+  Een wereld met een onbekende indeling krijgt een eigen miniatuur per kamer.
+- Kies **Volgen** om de geselecteerde inwoner op de kaart in beeld te houden. In de
+  detailweergave wisselt de kamer mee zodra de inwoner oversteekt. Met **Weergave**
+  kies je zelf het uitzicht en stopt het volgen.
 - Een tekstballon verschijnt bij een afgeleverde uitspraak. **Recent in deze kamer** toont
   de laatste activiteiten en uitspraken uit het recente eventvenster, ook als niemand meer
   in de kamer staat. Het aanbod hangt af van wat de inwoners werkelijk doen.
@@ -83,6 +85,20 @@ het laatste checkpoint. Oude uitspraken spelen dan niet opnieuw als tekstballon.
 Een snelle run kan tussen twee polls een hele wandeling afronden. De kijker bewaart
 geen onbeperkte animatieachterstand. De decorstukken zijn originele aanduidingen van
 statische obstakels. Er zijn geen externe assets, frontendbuild of extra dependencies.
+
+## Verificatie van de gedeelde kaart op 9 december 2026
+
+De kaartproef gebruikte een nieuwe fictieve SQLite-wereld en voorbereide acties. In
+Chrome liep Mira van de slaapkamer via Woonkamer Noord en het plein naar het café.
+De kijker tekende tussenbeelden op elk van de drie oversteken. De proef controleerde
+acht wederzijdse deurverbindingen, selectie via een sprite, de afgeleverde tekstballon,
+onafhankelijke selectie in twee tabs, herverbinden en horizontaal schuiven bij 390 px.
+Een actieve tab met verminderde animatie tekende direct de eindpositie bij terugkeer
+naar het plein. Een tweede database met een afwijkende kamer-ID opende het
+miniatuuroverzicht en kon naar een detailkamer schakelen.
+
+De 393 tests, Ruff lint en de formatcontrole slaagden. Een hele wandeling tussen twee
+polls kan direct op de eindpositie verschijnen als de kijker de begintoestand miste.
 
 ## Verificatie op 8 december 2026
 

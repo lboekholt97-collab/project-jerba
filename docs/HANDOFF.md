@@ -1,5 +1,15 @@
 # Overdracht na M3a
 
+## Gedeelde kaart klaar voor beoordeling (9 december 2026)
+
+Astra heeft op verzoek van de lead [ADR 0011](decisions/0011-shared-world-map-proposal.md)
+uitgevoerd op `feat/shared-world-map`. Start de demo met `.\jerba start` en kies **Hele wereld**.
+Selecteer een inwoner en klik op **Volgen** om de oversteek tussen huizen en plein te bekijken.
+De browserproef volgde Mira tot het café. Bediening, verificatie en grenzen staan in
+[M3A.md](M3A.md). De volgende stap is de kaart visueel beoordelen.
+
+## Eerder M3a-checkpoint
+
 De lead heeft op 8 december 2026 opdracht gegeven voor de lokale M3a-kijker.
 De implementatie staat op `main` bij commit `aba9279` en is klaar voor beoordeling door de lead.
 Start de simulatie en de browserkijker volgens [M3A.md](M3A.md). De kijker leest dezelfde

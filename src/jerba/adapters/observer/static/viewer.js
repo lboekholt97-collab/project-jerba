@@ -1,4 +1,5 @@
 import { paintScene, portrait } from "./scene.js";
+import { neighborhood, paintNeighborhood } from "./neighborhood.js";
 
 const $ = id => document.getElementById(id);
 const labels = new Map(Object.entries({
@@ -12,6 +13,7 @@ const actionLabel = kind => labels.get(kind) || kind || "Vrij";
 const needs = [["hunger","Honger"],["energy","Energie"],["leisure","Vrije tijd"]];
 let world, roomId, selected, following = false, overview = true, anchors = new Map(), motions = new Map();
 let tiles = new Map(), tileSignature;
+let mapLayout, mapSignature;
 let speech = new Map(), frame = 0, shownRoom, rosterSignature;
 const roomById = id => world.rooms.find(r => r.id === id);
 const actorById = id => world.actors.find(a => a.id === id);
@@ -40,17 +42,25 @@ function committedMotion(before, after, events, now) {
   }
   const last = points.at(-1);
   if (last.room !== after.room || last.x !== after.position.x || last.y !== after.position.y) return;
-  return {points, start:now, duration:Math.min(steps.length * 140, 330)};
+  const crosses = before.room !== after.room;
+  if (crosses) {
+    const door = roomById(before.room)?.doorways[after.room];
+    const departure = points.at(-2);
+    if (!door || before.destination !== after.room || departure.x !== door.x || departure.y !== door.y) return;
+  }
+  // Give the final door-to-door segment enough frames even in a multi-step commit.
+  const weights = points.length-1 + (crosses ? 4 : 0);
+  return {points, start:now, weights, duration:Math.min(weights * 100, crosses ? 620 : 330)};
 }
 
 function pose(actor, now) {
   const motion = motions.get(actor.id);
   if (motion) {
-    const at = (now-motion.start)/motion.duration * (motion.points.length-1);
-    if (at < motion.points.length-1) {
-      const index = Math.floor(Math.max(0,at)), part = Math.max(0,at)-index;
+    const at = Math.max(0,(now-motion.start)/motion.duration) * motion.weights;
+    if (at < motion.weights) {
+      const index = Math.min(Math.floor(at),motion.points.length-2), part = at-index;
       const a = motion.points[index], b = motion.points[index+1];
-      if (a.room !== b.room) return {id:actor.id, ...a};
+      if (a.room !== b.room) return {id:actor.id, ...a, crossing:{to:b.room, fraction:part/5}};
       return {id:actor.id, room:a.room, x:a.x+(b.x-a.x)*part, y:a.y+(b.y-a.y)*part,
         stride:Math.round(Math.sin(part*Math.PI*2))};
     }
@@ -122,8 +132,7 @@ function showRoom(room) {
   }
 }
 
-// One small canvas per room so the whole world is visible at once. Rebuilt only when
-// the set of rooms changes; sizes follow CSS and each canvas repaints on render().
+// Alternate worlds without a shared layout retain a selectable canvas per room.
 function buildOverview() {
   const signature = world.rooms.map(r => r.id).join();
   if (signature === tileSignature) return;
@@ -162,12 +171,19 @@ function render() {
   const room = roomById(roomId);
   const viewKey = (overview ? "*" : "") + roomId;
   if (shownRoom !== viewKey) { showRoom(room); shownRoom = viewKey; }
-  $("stage").hidden = overview;
-  $("overview").hidden = !overview;
+  const mapped = overview && mapLayout;
+  $("viewport").hidden = overview && !mapped;
+  $("overview").hidden = !overview || !!mapped;
+  $("stage").classList.toggle("neighborhood", !!mapped);
+  $("map-labels").hidden = !mapped;
   let views;
   if (overview) {
-    buildOverview();
-    views = world.rooms.map(r => ({room:r, ...tiles.get(r.id)}));
+    if (mapped) {
+      views = [];
+    } else {
+      buildOverview();
+      views = world.rooms.map(r => ({room:r, ...tiles.get(r.id)}));
+    }
     $("occupancy").textContent = poses.length + (poses.length === 1 ? " inwoner" : " inwoners") +
       " in " + world.rooms.length + " kamers";
   } else {
@@ -181,10 +197,32 @@ function render() {
       poses.filter(a => a.room === view.room.id), selected));
   }
   const layers = new Map(views.map(v => [v.room.id, v]));
+  if (mapped) {
+    const painted = paintNeighborhood($("scene"),mapLayout,world.rooms,poses,selected);
+    anchors.set("*",painted.anchors);
+    const labels = $("map-labels");
+    painted.labels.forEach(({room,x,y},i) => {
+      let button = labels.children[i];
+      if (!button) {
+        button = node("button",room.name);
+        button.type = "button";
+        button.dataset.room = room.id;
+        button.onclick = () => chooseView(room.id);
+        labels.append(button);
+      }
+      button.style.left = x+"px";
+      button.style.top = y+"px";
+    });
+    for (const room of world.rooms) layers.set(room.id,{stage:$("stage"),layer:$("bubbles")});
+    if (following) {
+      const anchor = painted.anchors.find(a => a.id === selected);
+      if (anchor) $("viewport").scrollLeft = anchor.x - $("viewport").clientWidth/2;
+    }
+  }
   for (const [id, bubble] of speech) {
     if (now >= bubble.until) { bubble.el.remove(); speech.delete(id); continue; }
     const view = layers.get(bubble.room);
-    const anchor = anchors.get(bubble.room)?.find(a => a.id === id);
+    const anchor = anchors.get(mapped ? "*" : bubble.room)?.find(a => a.id === id);
     if (view && bubble.el.parentNode !== view.layer) view.layer.append(bubble.el);
     bubble.el.hidden = !view || !anchor;
     if (!bubble.el.hidden) {
@@ -199,18 +237,30 @@ function render() {
 function receive(next, fresh) {
   const previous = world;
   world = next;
+  const signature = JSON.stringify(next.rooms);
+  if (signature !== mapSignature) {
+    mapSignature = signature;
+    mapLayout = neighborhood(next.rooms);
+    tileSignature = null;
+    $("map-labels").replaceChildren();
+  }
   const continuous = !fresh && previous && next.cursor > previous.cursor &&
     previous.cursor >= next.oldest-1 && next.decisions >= previous.decisions;
   const events = continuous ? next.events.filter(e => e.sequence > previous.cursor) : [];
   const now = performance.now();
-  motions.clear();
   if (continuous && !document.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     for (const actor of world.actors) {
-      const motion = committedMotion(previous.actors.find(a => a.id === actor.id), actor, events, now);
+      const before = previous.actors.find(a => a.id === actor.id);
+      const motion = committedMotion(before, actor, events, now);
       if (motion) motions.set(actor.id,motion);
+      else if (before?.room !== actor.room || before.position.x !== actor.position.x ||
+        before.position.y !== actor.position.y) motions.delete(actor.id);
     }
+  } else motions.clear();
+  if (!continuous) {
+    for (const bubble of speech.values()) bubble.el.remove();
+    speech.clear();
   }
-  if (!continuous) { speech.clear(); $("bubbles").replaceChildren(); }
   for (const e of events.filter(e => e.kind === "claim")) {
     speech.get(e.actor)?.el.remove();
     const el = node("div", "“" + e.text + "”", "bubble");
@@ -240,14 +290,14 @@ function receive(next, fresh) {
 $("rooms").addEventListener("change", e => chooseView(e.target.value));
 $("follow").addEventListener("click", () => {
   following = !following;
-  if (following) { overview = false; roomId = actorById(selected).room; }
+  if (following && !(overview && mapLayout)) { overview = false; roomId = actorById(selected).room; }
   updateInspector(); render();
 });
 function hit(event, canvas, room) {
   const rect = canvas.getBoundingClientRect();
   const x = event.clientX-rect.left, y = event.clientY-rect.top;
-  return (anchors.get(room) || []).slice().reverse().find(a =>
-    Math.abs(x-a.x) < 9*a.scale && y >= a.y-25*a.scale && y <= a.y+4*a.scale);
+  return (anchors.get(overview && mapLayout ? "*" : room) || []).slice().reverse().find(a =>
+    Math.abs(x-a.x) < Math.max(7,9*a.scale) && y >= a.y-25*a.scale && y <= a.y+4*a.scale);
 }
 $("scene").addEventListener("click", e => { const a = hit(e, $("scene"), roomId); if (a) selectActor(a.id); });
 $("scene").addEventListener("pointermove", e => {

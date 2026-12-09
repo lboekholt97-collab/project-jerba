@@ -126,7 +126,7 @@ def test_two_clients_and_reopen_match_unwatched_world(tmp_path, config):
                 assert json.loads(views[0][1]) == snapshot(path)
             last_seen = snapshot(path)["cursor"]
             assert request(port, f"/api/world?since={last_seen}") == (204, b"")
-            for asset in ["/", "/viewer.js", "/scene.js", "/viewer.css"]:
+            for asset in ["/", "/viewer.js", "/scene.js", "/neighborhood.js", "/viewer.css"]:
                 assert request(port, asset)[0] == 200
             assert request(port, "/api/world", "POST")[0] == 501
             assert request(port, "/api/world", headers={"Host": "outside.test"})[0] == 403

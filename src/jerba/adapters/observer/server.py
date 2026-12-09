@@ -13,6 +13,7 @@ ASSETS = {
     "/viewer.css": ("viewer.css", "text/css"),
     "/viewer.js": ("viewer.js", "text/javascript"),
     "/scene.js": ("scene.js", "text/javascript"),
+    "/neighborhood.js": ("neighborhood.js", "text/javascript"),
 }
 
 
