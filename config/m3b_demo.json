@@ -1,0 +1,634 @@
+{
+  "fictional": true,
+  "version": "m2c",
+  "rules_version": "m3b-1",
+  "cognition": true,
+  "conversations": true,
+  "rules": {
+    "move_ticks": 1,
+    "eat_min_hunger": 30,
+    "move_energy_extra": 1,
+    "inventory_limit": 5
+  },
+  "items": [
+    {
+      "id": "brood",
+      "name": "Brood",
+      "edible": true,
+      "meal_relief": 35
+    },
+    {
+      "id": "appel",
+      "name": "Appel",
+      "edible": true,
+      "meal_relief": 20
+    },
+    {
+      "id": "soep",
+      "name": "Kom soep",
+      "edible": true,
+      "meal_relief": 45
+    },
+    {
+      "id": "schrift",
+      "name": "Schrift"
+    },
+    {
+      "id": "papier",
+      "name": "Papier"
+    },
+    {
+      "id": "lijm",
+      "name": "Lijm"
+    }
+  ],
+  "households": [
+    {
+      "id": "noord",
+      "name": "Huishouden Noord (fictief)",
+      "members": [
+        "mira",
+        "sam"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "plein",
+      "name": "Plein",
+      "public": true,
+      "neighbors": [
+        "noord_woonkamer",
+        "zuid_woonkamer",
+        "cafe",
+        "winkel"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "noord_woonkamer": {
+            "x": 4,
+            "y": 0
+          },
+          "zuid_woonkamer": {
+            "x": 4,
+            "y": 1
+          },
+          "cafe": {
+            "x": 4,
+            "y": 2
+          },
+          "winkel": {
+            "x": 4,
+            "y": 3
+          }
+        },
+        "spots": {
+          "bankje": {
+            "name": "Bankje",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "sit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cafe",
+      "name": "Cafe",
+      "public": true,
+      "neighbors": [
+        "plein"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "plein": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        "spots": {
+          "toonbank": {
+            "name": "Toonbank",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Cafetafel",
+            "position": {
+              "x": 2,
+              "y": 4
+            },
+            "uses": [
+              "eat",
+              "sit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "winkel",
+      "name": "Winkel",
+      "public": true,
+      "neighbors": [
+        "plein"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "plein": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        "spots": {
+          "schap": {
+            "name": "Winkelschap",
+            "position": {
+              "x": 0,
+              "y": 2
+            },
+            "uses": []
+          }
+        }
+      }
+    },
+    {
+      "id": "noord_woonkamer",
+      "name": "Woonkamer Noord",
+      "allowed": [
+        "noord"
+      ],
+      "neighbors": [
+        "plein",
+        "noord_keuken",
+        "noord_slaapkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "plein": {
+            "x": 4,
+            "y": 0
+          },
+          "noord_keuken": {
+            "x": 4,
+            "y": 1
+          },
+          "noord_slaapkamer": {
+            "x": 4,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bank": {
+            "name": "Bank",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          },
+          "bureau": {
+            "name": "Bureau",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": [
+              "create"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "noord_keuken",
+      "name": "Keuken Noord",
+      "allowed": [
+        "noord"
+      ],
+      "neighbors": [
+        "noord_woonkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "noord_woonkamer": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Keukentafel",
+            "position": {
+              "x": 1,
+              "y": 3
+            },
+            "uses": [
+              "eat"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "noord_slaapkamer",
+      "name": "Slaapkamer Noord",
+      "allowed": [
+        "noord"
+      ],
+      "neighbors": [
+        "noord_woonkamer"
+      ],
+      "grid": {
+        "width": 3,
+        "height": 3,
+        "blocked": [
+          {
+            "x": 1,
+            "y": 1
+          }
+        ],
+        "doorways": {
+          "noord_woonkamer": {
+            "x": 2,
+            "y": 1
+          }
+        },
+        "spots": {
+          "bed_mira": {
+            "name": "Bed van Mira",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": [
+              "sleep"
+            ]
+          },
+          "bed_sam": {
+            "name": "Bed van Sam",
+            "position": {
+              "x": 0,
+              "y": 2
+            },
+            "uses": [
+              "sleep"
+            ]
+          },
+          "kast": {
+            "name": "Kast",
+            "position": {
+              "x": 2,
+              "y": 2
+            },
+            "uses": []
+          }
+        }
+      }
+    },
+    {
+      "id": "zuid_woonkamer",
+      "name": "Woonkamer Zuid",
+      "allowed": [
+        "lot"
+      ],
+      "neighbors": [
+        "plein",
+        "zuid_keuken",
+        "zuid_slaapkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "plein": {
+            "x": 4,
+            "y": 0
+          },
+          "zuid_keuken": {
+            "x": 4,
+            "y": 1
+          },
+          "zuid_slaapkamer": {
+            "x": 4,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bank": {
+            "name": "Bank",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "zuid_keuken",
+      "name": "Keuken Zuid",
+      "allowed": [
+        "lot"
+      ],
+      "neighbors": [
+        "zuid_woonkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "zuid_woonkamer": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Keukentafel",
+            "position": {
+              "x": 1,
+              "y": 3
+            },
+            "uses": [
+              "eat"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "zuid_slaapkamer",
+      "name": "Slaapkamer Zuid",
+      "allowed": [
+        "lot"
+      ],
+      "neighbors": [
+        "zuid_woonkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "blocked": [
+          {
+            "x": 2,
+            "y": 2
+          }
+        ],
+        "doorways": {
+          "zuid_woonkamer": {
+            "x": 4,
+            "y": 0
+          }
+        },
+        "spots": {
+          "bed": {
+            "name": "Bed",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "sleep"
+            ]
+          },
+          "werktafel": {
+            "name": "Werktafel",
+            "position": {
+              "x": 1,
+              "y": 0
+            },
+            "uses": [
+              "create"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "noord_koelkast",
+      "name": "Koelkast Noord",
+      "room": "noord_keuken",
+      "owner": "noord",
+      "capacity": 12,
+      "items": {
+        "brood": 3,
+        "appel": 3
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "mira_lade",
+      "name": "Lade van Mira",
+      "room": "noord_slaapkamer",
+      "owner": "mira",
+      "capacity": 3,
+      "items": {
+        "schrift": 1
+      },
+      "spot": "kast"
+    },
+    {
+      "id": "zuid_koelkast",
+      "name": "Koelkast Zuid",
+      "room": "zuid_keuken",
+      "owner": "lot",
+      "capacity": 12,
+      "items": {
+        "brood": 3,
+        "appel": 2
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "winkel_schap",
+      "name": "Winkelschap",
+      "room": "winkel",
+      "capacity": 28,
+      "items": {
+        "brood": 4,
+        "appel": 4,
+        "papier": 4,
+        "lijm": 2
+      },
+      "restock": {
+        "every_ticks": 24,
+        "amount": 2,
+        "limits": {
+          "brood": 8,
+          "appel": 8,
+          "papier": 6,
+          "lijm": 4
+        }
+      },
+      "spot": "schap"
+    },
+    {
+      "id": "cafe_toonbank",
+      "name": "Toonbank",
+      "room": "cafe",
+      "capacity": 6,
+      "items": {
+        "soep": 2
+      },
+      "restock": {
+        "every_ticks": 30,
+        "amount": 1,
+        "limits": {
+          "soep": 4
+        }
+      },
+      "spot": "toonbank"
+    }
+  ],
+  "inhabitants": [
+    {
+      "id": "mira",
+      "name": "Mira",
+      "home": "noord_slaapkamer",
+      "room": "noord_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "inventory": {
+        "appel": 1
+      },
+      "private_note": "Fictief: Mira bewaart een blauw schrift.",
+      "hobbies": [
+        "draw"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "id": "sam",
+      "name": "Sam",
+      "home": "noord_slaapkamer",
+      "room": "noord_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Sam bewaart een groene steen.",
+      "hobbies": [
+        "beat"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 0,
+        "y": 2
+      }
+    },
+    {
+      "id": "lot",
+      "name": "Lot",
+      "home": "zuid_slaapkamer",
+      "room": "zuid_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Lot bewaart een rode knoop.",
+      "hobbies": [
+        "craft"
+      ],
+      "leisure": 10,
+      "inventory": {
+        "papier": 2,
+        "lijm": 1,
+        "appel": 1
+      },
+      "position": {
+        "x": 0,
+        "y": 2
+      }
+    }
+  ],
+  "language": "nl",
+  "craft_materials": {
+    "papier": 2,
+    "lijm": 1
+  }
+}

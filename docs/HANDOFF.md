@@ -1,5 +1,12 @@
 # Overdracht na M3a
 
+## Plekken, buitenruimte en gesprekken (ADR 0012, 9 december 2026)
+
+De lead keurde [ADR 0012](decisions/0012-spots-outdoors-dialogue.md) goed. Increment 1
+(plekken in ruimtes, actie `go`, regelversie `m3b-1`) staat op `feat/m3b-spots` met
+`config/m3b_demo.json`. De launcher gebruikt nog de M2c-demo. Volgende stap: increment 2,
+plekken tekenen en `go` animeren in de kijker. Daarna de buitenruimte en de gesprekken.
+
 ## Vloerbeweging in de demo
 
 Met `.\jerba start` kunnen inwoners nu ook op gewone vloertegels stappen in kamers en op

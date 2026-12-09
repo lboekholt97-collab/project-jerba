@@ -7,6 +7,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_VERSION,
     Event,
     Goal,
     Memory,
@@ -28,7 +29,8 @@ def remember(world: World, event: Event) -> None:
         f"{event.action_id}:{event.kind}"
         + (
             f":{event.actor}"
-            if world.rules_version in {M2B_VERSION, M2C_VERSION, M2C_PASS_THROUGH_VERSION}
+            if world.rules_version
+            in {M2B_VERSION, M2C_VERSION, M2C_PASS_THROUGH_VERSION, M3B_VERSION}
             else ""
         ),
         event.tick,

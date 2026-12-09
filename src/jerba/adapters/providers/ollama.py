@@ -129,6 +129,12 @@ def _branch(kind: str, required: tuple[str, ...] = (), **properties: dict) -> di
     }
 
 
+def _usable(o: Observation, use: str) -> bool:
+    """M3b: a function tied to a spot in this room is offered only while standing on one."""
+    places = [s for s in o.spots if use in s.uses]
+    return not places or any(s.here for s in places)
+
+
 def action_schema(o: Observation) -> dict:
     """JSON schema of only the actions this observation makes possible.
 
@@ -153,6 +159,8 @@ def action_schema(o: Observation) -> dict:
     branches = [_branch("wait", **goal)]
     if o.floor_steps:
         branches.append(_branch("step", ("target",), target={"enum": list(o.floor_steps)}))
+    if away := [s.id for s in o.spots if not s.here]:
+        branches.append(_branch("go", ("target",), target={"enum": away}, **goal))
     if o.destinations:
         branches.append(_branch("move", ("target",), target={"enum": list(o.destinations)}, **goal))
     if o.items_enabled:
@@ -161,7 +169,7 @@ def action_schema(o: Observation) -> dict:
         branches += _living_branches(o)
     elif o.food > 0 and o.hunger >= o.eat_min_hunger:
         branches.append(_branch("eat", **goal))
-    if o.room == o.home:
+    if o.room == o.home and _usable(o, "sleep"):
         branches.append(_branch("sleep", **goal))
     c = o.conversation
     if o.conversations_enabled and not c and o.invitees:
@@ -184,9 +192,9 @@ def _living_branches(o: Observation) -> list[dict]:
         for item in o.inventory:
             # Receiver space is private: offer from the giver's knowledge, validate independently.
             branches += _transfer("give", pid, item.item, (item.quantity, 3), {})
-    if "read" in o.hobbies and o.leisure <= o.leisure_start_max:
+    if "read" in o.hobbies and o.leisure <= o.leisure_start_max and _usable(o, "leisure"):
         branches.append(_branch("leisure", ("hobby",), hobby={"enum": ["read"]}))
-    if o.creative_options:
+    if o.creative_options and _usable(o, "create"):
         branches.append(_branch("create", ("hobby",), hobby={"enum": list(o.creative_options)}))
     if o.meal_invitees:
         branches.append(_branch("meal_invite", ("target",), target={"enum": list(o.meal_invitees)}))
@@ -202,10 +210,10 @@ def _item_branches(o: Observation, goal: dict) -> list[dict]:
     """M2a: eat from the inventory, take from and put into accessible containers here."""
     branches = []
     edible = [v.item for v in o.inventory if v.edible]
-    if edible and o.hunger >= o.eat_min_hunger:
+    if edible and o.hunger >= o.eat_min_hunger and _usable(o, "eat"):
         branches.append(_branch("eat", ("item",), item={"enum": edible}, **goal))
     for c in o.containers:
-        if not c.accessible:
+        if not c.accessible or not c.here:
             continue
         # One branch per item, so the quantity bound is exact for that item.
         for v in c.items:
@@ -310,6 +318,13 @@ speaker's sentence. Respond as yourself, or end the conversation when the topic 
 """
 
 
+SPOT_INSTRUCTIONS = """
+spots are places in this room; here means you stand on it. Use go with a spot id to walk there.
+If this room has a spot for sleep, eat, create or leisure, do that while standing on such a spot.
+Take from or put into a container only while standing at its spot.
+"""
+
+
 def estimate_tokens(text: str) -> int:
     """Conservative heuristic (3 characters per token); avoids a tokenizer dependency."""
     return math.ceil(len(text) / 3)
@@ -338,6 +353,11 @@ def build_messages(
         data = asdict(view)
         if not view.floor_steps:
             data.pop("floor_steps")
+        if not view.spots:
+            data.pop("spots")
+            for container in data["containers"]:
+                container.pop("spot")
+                container.pop("here")
         data.pop("cognition")
         data.pop("conversations_enabled")
         system = SYSTEM
@@ -352,6 +372,8 @@ def build_messages(
             system = SYSTEM_M2A
             if view.floor_steps:
                 system += "\nUse step with a direction from floor_steps to walk around here."
+            if view.spots:
+                system += SPOT_INSTRUCTIONS
             if living:
                 system += LIVING_INSTRUCTIONS
             if language == "nl":

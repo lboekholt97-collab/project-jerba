@@ -16,6 +16,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_VERSION,
     RULES_VERSION,
     World,
 )
@@ -97,6 +98,7 @@ class Store:
             supported.add(M2B_VERSION)
             supported.add(M2C_VERSION)
             supported.add(M2C_PASS_THROUGH_VERSION)
+            supported.add(M3B_VERSION)
         if world.rules_version not in supported:
             raise ValueError("Unsupported simulation rules version")
         if world.conversations and world.cognition_version != CONVERSATION_VERSION:

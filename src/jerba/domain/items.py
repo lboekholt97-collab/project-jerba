@@ -10,6 +10,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_VERSION,
     Container,
     World,
     identities,
@@ -19,7 +20,13 @@ TRANSFER_LIMIT = 3  # most units one take or put may move
 
 
 def enabled(world: World) -> bool:
-    return world.rules_version in {M2A_VERSION, M2B_VERSION, M2C_VERSION, M2C_PASS_THROUGH_VERSION}
+    return world.rules_version in {
+        M2A_VERSION,
+        M2B_VERSION,
+        M2C_VERSION,
+        M2C_PASS_THROUGH_VERSION,
+        M3B_VERSION,
+    }
 
 
 def can_access(world: World, actor: str, container: Container) -> bool:

@@ -2,7 +2,15 @@
 
 from collections import deque
 
-from jerba.domain.world import M2C_PASS_THROUGH_VERSION, M2C_VERSION, Grid, Position, World
+from jerba.domain.world import (
+    M2C_PASS_THROUGH_VERSION,
+    M2C_VERSION,
+    M3B_VERSION,
+    Container,
+    Grid,
+    Position,
+    World,
+)
 
 BLOCK_LIMIT = 3
 
@@ -22,7 +30,51 @@ def floor_steps(world: World, actor_id: str) -> dict[str, Position]:
 
 
 def enabled(world: World) -> bool:
-    return world.rules_version in {M2C_VERSION, M2C_PASS_THROUGH_VERSION}
+    return world.rules_version in {M2C_VERSION, M2C_PASS_THROUGH_VERSION, M3B_VERSION}
+
+
+def spots_enabled(world: World) -> bool:
+    return world.rules_version == M3B_VERSION
+
+
+def spot_here(world: World, actor_id: str) -> str | None:
+    """The spot under the actor, if any; spot IDs are visited in sorted order."""
+    actor = world.inhabitants[actor_id]
+    grid = world.rooms[actor.room].grid
+    if not spots_enabled(world) or grid is None:
+        return None
+    return next(
+        (key for key in sorted(grid.spots) if grid.spots[key].position == actor.position), None
+    )
+
+
+def allows(world: World, actor_id: str, use: str) -> bool:
+    """A function is tied to a spot only in a room that has a spot offering it."""
+    actor = world.inhabitants[actor_id]
+    grid = world.rooms[actor.room].grid
+    if not spots_enabled(world) or grid is None:
+        return True
+    places = [s.position for s in grid.spots.values() if use in s.uses]
+    return not places or actor.position in places
+
+
+def at_container(world: World, actor_id: str, container: Container) -> bool:
+    actor = world.inhabitants[actor_id]
+    grid = world.rooms[container.room].grid
+    if not spots_enabled(world) or container.spot is None or grid is None:
+        return True
+    return actor.room == container.room and actor.position == grid.spots[container.spot].position
+
+
+def spot_path(world: World, actor_id: str, spot: str) -> list[Position] | None:
+    """Route to a spot in the actor's room; empty when already there."""
+    actor = world.inhabitants[actor_id]
+    grid = world.rooms[actor.room].grid
+    if not spots_enabled(world) or grid is None or actor.position is None:
+        return None
+    if spot not in grid.spots:
+        return None
+    return path(grid, actor.position, grid.spots[spot].position)
 
 
 def blocking(world: World) -> bool:

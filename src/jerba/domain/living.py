@@ -6,6 +6,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_VERSION,
     Activity,
     Event,
     MealInvitation,
@@ -18,7 +19,7 @@ NEW_ACTIONS = {"give", "leisure", "create", "meal_invite", "meal_accept", "meal_
 
 
 def enabled(world: World) -> bool:
-    return world.rules_version in {M2B_VERSION, M2C_VERSION, M2C_PASS_THROUGH_VERSION}
+    return world.rules_version in {M2B_VERSION, M2C_VERSION, M2C_PASS_THROUGH_VERSION, M3B_VERSION}
 
 
 def clock(world: World) -> tuple[int, int, str]:

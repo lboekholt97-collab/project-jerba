@@ -13,6 +13,7 @@ M2A_VERSION = "m2a-1"
 M2B_VERSION = "m2b-1"
 M2C_VERSION = "m2c-1"
 M2C_PASS_THROUGH_VERSION = "m2c-2"
+M3B_VERSION = "m3b-1"  # pass-through tiles plus spots (ADR 0012)
 
 
 @dataclass(frozen=True)
@@ -21,12 +22,22 @@ class Position:
     y: int
 
 
+@dataclass(frozen=True)
+class Spot:
+    """A tile where one or more functions happen, such as a bed or a table."""
+
+    name: str
+    position: Position
+    uses: tuple[str, ...] = ()
+
+
 @dataclass
 class Grid:
     width: int
     height: int
     blocked: list[Position] = field(default_factory=list)
     doorways: dict[str, Position] = field(default_factory=dict)
+    spots: dict[str, Spot] = field(default_factory=dict)
 
     def walkable(self, position: Position) -> bool:
         return (
@@ -199,6 +210,7 @@ class Container:
     capacity: int
     items: dict[str, int] = field(default_factory=dict)  # item kind -> quantity > 0
     restock: Restock | None = None
+    spot: str | None = None  # M3b: used while standing on this spot in its room
 
 
 @dataclass(frozen=True)

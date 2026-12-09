@@ -1,0 +1,182 @@
+"""M3b spots (ADR 0012): walking to a place in a room and using it there."""
+
+import json
+from dataclasses import asdict, replace
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from jerba.adapters.providers.mock import MockProvider
+from jerba.adapters.providers.ollama import OllamaSettings, action_schema, build_messages
+from jerba.adapters.sqlite.store import Store
+from jerba.domain import tiles
+from jerba.domain.world import M3B_VERSION, Activity, Position
+from jerba.engine.configuration import WorldConfig
+from jerba.engine.needs import urgent_action
+from jerba.engine.observations import observe
+from jerba.engine.simulation import apply, prepare
+
+
+@pytest.fixture
+def raw_config():
+    return json.loads(Path("config/m3b_demo.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def world(raw_config):
+    world = WorldConfig.model_validate(raw_config).world()
+    # Keep the others busy so only Mira decides and ticks advance on her activities.
+    for other in ("sam", "lot"):
+        world.inhabitants[other].activity = Activity("rest", "wait", 10_000)
+    return world
+
+
+def room(raw, room_id):
+    return next(r for r in raw["rooms"] if r["id"] == room_id)
+
+
+def offered(o):
+    return {b["properties"]["kind"]["enum"][0] for b in action_schema(o)["anyOf"]}
+
+
+def test_demo_loads_with_spot_rules(raw_config):
+    world = WorldConfig.model_validate(raw_config).world()
+    assert world.rules_version == M3B_VERSION and tiles.enabled(world)
+    assert not tiles.blocking(world)
+    assert world.containers["noord_koelkast"].spot == "koelkast"
+    assert world.rooms["noord_slaapkamer"].grid.spots["bed_mira"].uses == ("sleep",)
+
+
+@pytest.mark.parametrize("problem", ["old_rules", "doorway", "blocked", "container"])
+def test_reject_invalid_spots(raw_config, problem):
+    if problem == "old_rules":
+        raw_config["rules_version"] = "m2c-2"
+    elif problem == "doorway":
+        room(raw_config, "cafe")["grid"]["spots"]["tafel"]["position"] = {"x": 4, "y": 0}
+    elif problem == "blocked":
+        room(raw_config, "cafe")["grid"]["spots"]["tafel"]["position"] = {"x": 2, "y": 2}
+    else:
+        raw_config["containers"][0]["spot"] = "bureau"  # a spot of another room
+    with pytest.raises(ValidationError):
+        WorldConfig.model_validate(raw_config)
+
+
+def test_go_walks_one_tile_per_tick_without_decisions(world):
+    mira = world.inhabitants["mira"]
+    assert mira.position == Position(0, 1)
+    raw = '{"kind":"go","target":"kast"}'  # (2,2): around the blocked centre tile
+    assert apply(world, "mira", "go", raw)[0].accepted
+    positions, events = [], []
+    while mira.activity is not None:
+        # Sam wakes every tick, so each prepare stops after exactly one tick.
+        world.inhabitants["sam"].activity = Activity(f"tick-{world.tick}", "wait", world.tick + 1)
+        _, new = prepare(world)
+        events += new
+        positions.append(mira.position)
+    assert positions == [Position(0, 2), Position(1, 2), Position(2, 2)]
+    assert world.tick == 3 and world.decisions == 1
+    assert [e.kind for e in events if e.actor == "mira"] == [
+        "movement_step",
+        "movement_step",
+        "completed",
+    ]
+    assert tiles.spot_here(world, "mira") == "kast"
+    assert mira.energy < 95
+    # Already there, unknown, or in another room: never accepted.
+    for target in ("kast", "nergens", "tafel"):
+        assert not apply(world, "mira", f"again-{target}", f'{{"kind":"go","target":"{target}"}}')[
+            0
+        ].accepted
+        world.inhabitants["mira"].activity = None
+
+
+def test_sleep_needs_a_bed_in_a_room_that_has_one(world):
+    assert not apply(world, "mira", "off-bed", '{"kind":"sleep"}')[0].accepted
+    world.inhabitants["mira"].activity = None
+    world.inhabitants["mira"].position = Position(0, 0)
+    assert apply(world, "mira", "on-bed", '{"kind":"sleep"}')[0].accepted
+
+
+def test_container_is_used_from_its_spot_and_food_eaten_at_table(world):
+    mira = world.inhabitants["mira"]
+    mira.room, mira.position, mira.hunger = "noord_keuken", Position(4, 0), 40
+    take = '{"kind":"take","target":"noord_koelkast","item":"brood","quantity":1}'
+    assert not apply(world, "mira", "far", take)[0].accepted
+    mira.activity, mira.position = None, Position(0, 0)
+    assert apply(world, "mira", "near", take)[0].accepted
+    mira.activity = None
+    assert not apply(world, "mira", "eat-far", '{"kind":"eat","item":"brood"}')[0].accepted
+    mira.activity, mira.position = None, Position(1, 3)
+    assert apply(world, "mira", "eat-table", '{"kind":"eat","item":"brood"}')[0].accepted
+    # The plein has no eating spot, so carried food may be eaten anywhere there.
+    mira.activity, mira.room, mira.position = None, "plein", Position(3, 3)
+    assert apply(world, "mira", "eat-out", '{"kind":"eat","item":"appel"}')[0].accepted
+
+
+def test_observation_and_schema_show_only_own_room_spots(world):
+    o = observe(world, "mira")
+    assert [s.id for s in o.spots] == ["bed_mira", "bed_sam", "kast"]
+    assert not any(s.here for s in o.spots)
+    lade = next(c for c in o.containers if c.id == "mira_lade")
+    assert lade.spot == "kast" and not lade.here
+    kinds = offered(o)
+    assert "go" in kinds and "sleep" not in kinds and "put" not in kinds
+    messages, _ = build_messages(o, OllamaSettings())
+    assert "bed_mira" in messages[-1]["content"] and "Keukentafel" not in messages[-1]["content"]
+    assert "Use go with a spot id" in messages[0]["content"]
+    world.inhabitants["mira"].position = Position(0, 0)
+    assert "sleep" in offered(observe(world, "mira"))
+
+
+def test_m2c_prompt_has_no_spot_fields(world):
+    o = replace(observe(world, "mira"), spots=())
+    messages, _ = build_messages(o, OllamaSettings())
+    assert '"spots"' not in messages[-1]["content"] and '"here"' not in messages[-1]["content"]
+
+
+def test_urgent_needs_walk_to_the_spot_first(world):
+    mira = world.inhabitants["mira"]
+    mira.energy = 10
+    proposal = json.loads(urgent_action(observe(world, "mira")))
+    assert (proposal["kind"], proposal["target"]) == ("go", "bed_mira")
+    mira.position = Position(0, 0)
+    assert json.loads(urgent_action(observe(world, "mira")))["kind"] == "sleep"
+
+
+def test_mock_run_uses_spots_and_replays_exactly(raw_config, tmp_path):
+    config = WorldConfig.model_validate(raw_config)
+    with Store(tmp_path / "mock.db", config) as store:
+        for _ in range(300):
+            store.step(MockProvider())
+        expected, events = asdict(store.state()), store.events()
+        decisions = store.recorded_decisions()
+    assert not any(e["kind"] == "rejected" for e in events)
+    arrivals = [e for e in events if e["action"] == "go" and e["kind"] == "completed"]
+    assert len({e["room"] for e in arrivals}) >= 4
+    assert any(e["action"] == "sleep" and e["kind"] == "completed" for e in events)
+    with Store(tmp_path / "replay.db", config) as replay:
+        for request in decisions:
+            replay.submit(*request)
+        assert asdict(replay.state()) == expected
+        assert replay.events() == events
+
+
+def test_reopen_mid_run_matches_uninterrupted(raw_config, tmp_path):
+    config = WorldConfig.model_validate(raw_config)
+    with Store(tmp_path / "control.db", config) as control:
+        for _ in range(120):
+            control.step(MockProvider())
+        expected, events = asdict(control.state()), control.events()
+    for part in (61, 59):  # 61 stops inside a walk to a spot in this fixture
+        with Store(tmp_path / "split.db", config) as store:
+            for _ in range(part):
+                store.step(MockProvider())
+            if part == 61:
+                assert any(
+                    a.activity and a.activity.kind == "go"
+                    for a in store.state().inhabitants.values()
+                )
+    with Store(tmp_path / "split.db") as reopened:
+        assert asdict(reopened.state()) == expected
+        assert reopened.events() == events

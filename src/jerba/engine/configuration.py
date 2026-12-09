@@ -11,6 +11,7 @@ from jerba.domain.world import (
     M2B_VERSION,
     M2C_PASS_THROUGH_VERSION,
     M2C_VERSION,
+    M3B_VERSION,
     RULES_VERSION,
     Container,
     Grid,
@@ -21,6 +22,7 @@ from jerba.domain.world import (
     Restock,
     Room,
     Rules,
+    Spot,
     World,
     can_enter,
 )
@@ -41,11 +43,21 @@ class PositionConfig(Boundary):
     y: Annotated[int, Field(ge=0, le=63)]
 
 
+SpotUse = Literal["sleep", "eat", "create", "leisure", "sit"]
+
+
+class SpotConfig(Boundary):
+    name: Name
+    position: PositionConfig
+    uses: list[SpotUse] = Field(default_factory=list, max_length=5)
+
+
 class GridConfig(Boundary):
     width: Annotated[int, Field(ge=1, le=64)]
     height: Annotated[int, Field(ge=1, le=64)]
     blocked: list[PositionConfig] = Field(default_factory=list, max_length=4096)
     doorways: dict[Identifier, PositionConfig] = Field(default_factory=dict)
+    spots: dict[Identifier, SpotConfig] = Field(default_factory=dict, max_length=64)
 
     def grid(self) -> Grid:
         return Grid(
@@ -53,6 +65,10 @@ class GridConfig(Boundary):
             self.height,
             [Position(**p.model_dump()) for p in self.blocked],
             {key: Position(**p.model_dump()) for key, p in self.doorways.items()},
+            {
+                key: Spot(s.name, Position(**s.position.model_dump()), tuple(s.uses))
+                for key, s in self.spots.items()
+            },
         )
 
 
@@ -104,6 +120,7 @@ class ContainerConfig(Boundary):
     capacity: Annotated[int, Field(ge=1, le=1000)]
     items: dict[Identifier, Annotated[int, Field(ge=1, le=1000)]] = Field(default_factory=dict)
     restock: RestockConfig | None = None
+    spot: Identifier | None = None  # M3b: a spot in the container's room
 
 
 class HouseholdConfig(Boundary):
@@ -143,7 +160,7 @@ class WorldConfig(Boundary):
     fictional: bool
     version: Literal["m1", "m2a", "m2b", "m2c"] = "m1"
     # Absent in original configurations: preserve their rules when replaying them.
-    rules_version: Literal["m2c-1", "m2c-2"] | None = None
+    rules_version: Literal["m2c-1", "m2c-2", "m3b-1"] | None = None
     language: Literal["en", "nl"] = "en"
     craft_materials: dict[Identifier, Annotated[int, Field(ge=1, le=5)]] = Field(
         default_factory=dict
@@ -163,6 +180,10 @@ class WorldConfig(Boundary):
             raise ValueError("Floor steps require pass-through tile rules")
         if self.rules_version is not None and self.version != "m2c":
             raise ValueError("Explicit movement rules require version m2c")
+        if self.rules_version != M3B_VERSION and (
+            any(c.spot for c in self.containers) or any(r.grid and r.grid.spots for r in self.rooms)
+        ):
+            raise ValueError("Spots require rules version m3b-1")
         if self.version == "m1" and self.language != "en":
             raise ValueError("World language requires M2")
         if self.version not in {"m2b", "m2c"} and (
@@ -226,12 +247,22 @@ class WorldConfig(Boundary):
                 raise ValueError("Blocked coordinates must be unique and in bounds")
             if any(not grid.walkable(p) for p in grid.doorways.values()):
                 raise ValueError("Doorways must be walkable and in bounds")
+            doors = set(grid.doorways.values())
+            if any(
+                not grid.walkable(s.position) or s.position in doors for s in grid.spots.values()
+            ):
+                raise ValueError("Spots must be walkable, in bounds and not on a doorway")
+        for c in world.containers.values():
+            if c.spot is None:
+                continue
+            if c.spot not in world.rooms[c.room].grid.spots:
+                raise ValueError("A container spot must be a spot in its room")
         for actor in world.inhabitants.values():
             grid = world.rooms[actor.room].grid
             if actor.position is None or not grid.walkable(actor.position):
                 raise ValueError("M2c starting position must be walkable and in bounds")
             key = (actor.room, actor.position)
-            if world.rules_version != M2C_PASS_THROUGH_VERSION and key in occupied:
+            if world.rules_version == M2C_VERSION and key in occupied:
                 raise ValueError("Duplicate starting occupancy")
             occupied.add(key)
 
@@ -303,6 +334,7 @@ class WorldConfig(Boundary):
                     c.capacity,
                     dict(c.items),
                     Restock(**c.restock.model_dump()) if c.restock else None,
+                    c.spot,
                 )
                 for c in self.containers
             },

@@ -26,6 +26,7 @@ class Action(Boundary):
         "wait",
         "move",
         "step",
+        "go",
         "eat",
         "sleep",
         "take",
@@ -54,7 +55,7 @@ class Action(Boundary):
 
     @model_validator(mode="after")
     def target_shape(self) -> "Action":
-        if (self.kind in {"move", "step", "invite", "give", "meal_invite"} | TRANSFERS) != (
+        if (self.kind in {"move", "step", "go", "invite", "give", "meal_invite"} | TRANSFERS) != (
             self.target is not None
         ):
             raise ValueError("Action target mismatch")

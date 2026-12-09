@@ -9,6 +9,7 @@ from jerba.domain.cognition import goal_allowed, remember, start_goal, update_go
 from jerba.domain.world import Activity, Event, MealInvitation, Work, World, can_enter
 from jerba.engine.actions import TRANSFERS, Action
 from jerba.engine.movement import advance as advance_walk
+from jerba.engine.movement import advance_to_spot
 
 
 @dataclass(frozen=True)
@@ -44,8 +45,9 @@ def prepare(world: World) -> tuple[str, list[Event]]:
             activity = actor.activity
             if activity is None or activity.end_tick != due:
                 continue
-            if activity.kind == "move" and tiles.enabled(world):
-                movement = advance_walk(world, actor_id)
+            if (activity.kind == "move" and tiles.enabled(world)) or activity.kind == "go":
+                walk = advance_walk if activity.kind == "move" else advance_to_spot
+                movement = walk(world, actor_id)
                 events.append(movement)
                 if movement.kind in {"movement_step", "movement_wait"}:
                     continue
@@ -119,13 +121,16 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
             return living.can_give(world, actor_id, action.target, action.item, action.quantity)
         if action.kind == "leisure":
             return (
-                action.hobby == "read"
+                tiles.allows(world, actor_id, "leisure")
+                and action.hobby == "read"
                 and action.hobby in actor.hobbies
                 and actor.leisure <= world.rules.leisure_start_max
             )
         if action.kind == "create":
-            return action.content is not None and action.hobby in living.creative_options(
-                world, actor_id
+            return (
+                tiles.allows(world, actor_id, "create")
+                and action.content is not None
+                and action.hobby in living.creative_options(world, actor_id)
             )
         if action.kind == "meal_invite":
             return living.meal_can_invite(world, actor_id, action.target)
@@ -141,6 +146,8 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
         return False
     if action.kind == "step":
         return action.target in tiles.floor_steps(world, actor_id)
+    if action.kind == "go":
+        return bool(tiles.spot_path(world, actor_id, action.target))
     if action.kind == "move":
         return (
             action.target in world.rooms[actor.room].neighbors
@@ -153,10 +160,14 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
     if action.kind in TRANSFERS:
         assert action.target is not None and action.item is not None and action.quantity
         check = items.can_take if action.kind == "take" else items.can_put
-        return items.enabled(world) and check(
-            world, actor_id, action.target, action.item, action.quantity
+        return (
+            items.enabled(world)
+            and check(world, actor_id, action.target, action.item, action.quantity)
+            and tiles.at_container(world, actor_id, world.containers[action.target])
         )
     if action.kind == "eat":
+        if not tiles.allows(world, actor_id, "eat"):
+            return False
         if items.enabled(world):
             return items.can_eat(world, actor_id, action.item)
         return (
@@ -165,7 +176,7 @@ def legal(world: World, actor_id: str, action: Action) -> bool:
             and actor.hunger >= world.rules.eat_min_hunger
         )
     if action.kind == "sleep":
-        return actor.room == actor.home
+        return actor.room == actor.home and tiles.allows(world, actor_id, "sleep")
     return True
 
 
@@ -251,7 +262,7 @@ def apply(world: World, actor_id: str, action_id: str, raw: str) -> tuple[Outcom
         events.extend(living.start_meal(world, world.meals[action.meal_id], action_id))
     if action.kind in conversations.SOCIAL_ACTIONS | {"meal_invite", "meal_decline", "meal_accept"}:
         duration = 1
-    elif action.kind == "step":
+    elif action.kind in {"step", "go"}:
         duration = 1
     elif action.kind == "move":
         assert action.target is not None

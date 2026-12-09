@@ -44,6 +44,18 @@ class ContainerView:
     accessible: bool
     items: tuple[ItemView, ...]
     space: int
+    spot: str | None = None  # M3b: stand here to take or put
+    here: bool = True
+
+
+@dataclass(frozen=True)
+class SpotView:
+    """A spot in the actor's own room (M3b); other rooms' spots are never shown."""
+
+    id: str
+    name: str
+    uses: tuple[str, ...]
+    here: bool
 
 
 @dataclass(frozen=True)
@@ -87,6 +99,7 @@ class Observation:
     meal_invitees: tuple[str, ...] = ()
     visible_works: tuple[tuple[str, str, str, str], ...] = ()  # ID, medium, title, description
     floor_steps: tuple[str, ...] = ()
+    spots: tuple[SpotView, ...] = ()
 
 
 def present(world: World, viewer: Inhabitant, other: Inhabitant) -> bool:
@@ -111,9 +124,22 @@ def container_views(world: World, actor_id: str) -> tuple[ContainerView, ...]:
                 access,
                 item_views(world, c.items) if access else (),
                 c.capacity - items.total(c.items) if access else 0,
+                c.spot if tiles.spots_enabled(world) else None,
+                tiles.at_container(world, actor_id, c),
             )
         )
     return tuple(views)
+
+
+def spot_views(world: World, actor_id: str) -> tuple[SpotView, ...]:
+    actor = world.inhabitants[actor_id]
+    grid = world.rooms[actor.room].grid
+    if not tiles.spots_enabled(world) or grid is None:
+        return ()
+    return tuple(
+        SpotView(key, spot.name, spot.uses, spot.position == actor.position)
+        for key, spot in sorted(grid.spots.items())
+    )
 
 
 def observe(world: World, actor_id: str) -> Observation:
@@ -181,6 +207,7 @@ def observe(world: World, actor_id: str) -> Observation:
         else (),
         language=world.language,
         floor_steps=tuple(tiles.floor_steps(world, actor_id)),
+        spots=spot_views(world, actor_id),
         living_enabled=living.enabled(world),
         time_of_day=living.clock(world) if living.enabled(world) else (1, 0, "night"),
         leisure=actor.leisure,

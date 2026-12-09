@@ -7,6 +7,11 @@ from jerba.engine.observations import Observation
 
 class MockProvider:
     def decide(self, observation: Observation) -> str:
+        from jerba.engine.needs import reach
+
+        return reach(observation, self._decide(observation))
+
+    def _decide(self, observation: Observation) -> str:
         o = observation
         if o.living_enabled:
             from jerba.engine.needs import urgent_action
@@ -33,6 +38,9 @@ class MockProvider:
             if o.leisure <= min(35, o.leisure_start_max) and "read" in o.hobbies:
                 return Action(kind="leisure", hobby="read").model_dump_json()
         if o.conversations_enabled:
+            seats = [s.id for s in o.spots if "sit" in s.uses and not s.here]
+            if seats and not o.conversation and o.decision % 4 == 1:
+                return Action(kind="go", target=seats[0]).model_dump_json()
             if o.floor_steps and not o.conversation and o.decision % 4 == 1:
                 direction = o.floor_steps[(o.decision // 4) % len(o.floor_steps)]
                 return Action(kind="step", target=direction).model_dump_json()
