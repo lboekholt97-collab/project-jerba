@@ -9,8 +9,8 @@ Open PowerShell in de projectmap en gebruik het startscript. Het zet de omgeving
 draait simulatie en kijker op de achtergrond en opent de browser.
 
 ```powershell
-.\jerba start                    # wereld m3b_demo met de mock; hervat bij de laatste tick
-.\jerba start -World m2c_demo    # een andere wereld uit config/worlds (of config/private)
+.\jerba start                    # wereld buurt met de mock; hervat bij de laatste tick
+.\jerba start -World m3b_demo    # een andere wereld uit config/worlds (of config/private)
 .\jerba start -Ollama            # lokale Ollama-beslissingen (eigen database, model qwen3:8b)
 .\jerba start -Fresh             # opnieuw beginnen met deze wereld en provider
 .\jerba stop                     # stopt alles (ook als je het venster al sloot)

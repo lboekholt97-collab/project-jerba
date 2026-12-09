@@ -26,7 +26,7 @@ beats and paper crafts (`tests/fixtures/m2b.json`). Export finished works as SVG
 ## Quick start
 
 ```powershell
-.\jerba start             # world config/worlds/m3b_demo.json with the mock; opens the viewer
+.\jerba start             # world config/worlds/buurt.json with the mock; opens the viewer
 .\jerba start -Ollama     # same world with the local model
 .\jerba stop
 ```

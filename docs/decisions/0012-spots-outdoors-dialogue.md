@@ -110,3 +110,25 @@ De lead stelde na increment 1 de volgorde bij:
 - Echte profielen (fase 4) en het profielsjabloon zijn uitgesteld.
 - De richting van fase 3 ("de wereld mooier maken") is goedgekeurd. Daarvoor volgt een eigen
   ADR met de keuze voor de renderer en de assets.
+
+## Bewijs increment 2 en 3: de buurt (9 december 2026)
+
+[`config/worlds/buurt.json`](../../config/worlds/buurt.json) volgt de indeling uit
+PROJECT_PLAN.md met vijf fictieve bewoners. Het zijn vier huizen, de afgesloten schuur van
+Noor, een café en een winkel rond één buitenruimte van 28×20. Op die buitenruimte staan een
+markt met een kraam, een plein met een fontein en bankjes, en een speeltuin. Elke ruimte heeft
+een kaartpositie. Gebouwen staan op geblokkeerde buitentegels en de tegels van een deurpaar
+raken elkaar, wat een test controleert.
+
+- In een mock-run van 600 beslissingen waren er 0 afwijzingen en 156 `go`-acties.
+  De inwoners gebruikten 78 verschillende buitentegels en 9 tot 16 tegels per huiskamer.
+- De kijker gebruikt de kaartposities uit de configuratie. Werelden zonder kaartpositie houden
+  de oude indeling. De kijker tekent meubels per plek en een deurmat in plaats van het
+  donkere streepje. Hij animeert `go` op dezelfde manier als `move`. Buiten staan inwoners
+  vóór of achter gebouwen volgens hun positie.
+- Een headless Chrome-proef op de buurt gaf geen consolefouten.
+- `.\jerba start` start nu standaard de buurt.
+
+Beperkingen: de meubels zijn tijdelijke blokjes tot de visuele fase. Het café wordt in de mock
+zelden bezocht. Een honger van 90 of meer kwam in de run voor omdat vermoeidheid voorgaat.
+Er is geen echte-modelproef met de buurt gedaan.

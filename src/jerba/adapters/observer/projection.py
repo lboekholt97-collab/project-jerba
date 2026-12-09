@@ -17,22 +17,26 @@ def _inhabitant(world: World, actor: Inhabitant) -> dict:
     assert actor.position is not None
     activity = actor.activity
     route = []
-    destination = None
+    destination = spot = None
     if activity and activity.kind == "move" and activity.target:
         destination = activity.target
         route = tiles.exit_path(world, actor.id, destination) or []
+    elif activity and activity.kind == "go" and activity.target:
+        spot = activity.target
+        route = tiles.spot_path(world, actor.id, spot) or []
+    walking = destination is not None or spot is not None
     # A short walk can start and finish between two polls. Keep its possible
     # approach from this checkpoint so the viewer can match the recorded steps.
+    # Keys are neighbor room IDs for doors and "spot:<id>" for spots.
     grid = world.rooms[actor.room].grid
-    approaches = (
-        {
-            target: [asdict(point) for point in path]
-            for target, door in grid.doorways.items()
-            if (path := tiles.path(grid, actor.position, door)) is not None
-        }
-        if grid and destination is None
-        else {}
-    )
+    targets = {} if grid is None or walking else dict(grid.doorways)
+    if grid is not None and not walking and tiles.spots_enabled(world):
+        targets |= {f"spot:{key}": s.position for key, s in grid.spots.items()}
+    approaches = {
+        target: [asdict(point) for point in path]
+        for target, tile in targets.items()
+        if (path := tiles.path(grid, actor.position, tile)) is not None
+    }
     return {
         "id": actor.id,
         "name": actor.name,
@@ -40,7 +44,8 @@ def _inhabitant(world: World, actor: Inhabitant) -> dict:
         "position": asdict(actor.position),
         "activity": activity.kind if activity else None,
         "destination": destination,
-        "walk": activity.action_id if destination is not None else None,
+        "spot": spot,
+        "walk": activity.action_id if walking else None,
         "route": [asdict(point) for point in route],
         "approaches": approaches,
         "needs": {"hunger": actor.hunger, "energy": actor.energy, "leisure": actor.leisure},
@@ -71,7 +76,7 @@ def snapshot(path: Path, since: int | None = None) -> dict | None:
             continue
         entry = {key: event[key] for key in ("actor", "room", "tick", "kind", "action")}
         entry["sequence"] = sequence
-        if event["action"] == "move":
+        if event["action"] in {"move", "go"}:
             entry["walk"] = event["action_id"]
         if event["kind"] == "claim":
             claim = event["claim"]

@@ -1,7 +1,8 @@
 import { drawRoom, resetCanvas, sprite } from "./scene.js";
 
-// Origins on the presentation grid. The simulation owns every local tile and door.
-const origins = new Map(Object.entries({
+// Fallback origins for the M2c demo, whose configuration has no map positions.
+// The simulation owns every local tile and door.
+const legacyOrigins = new Map(Object.entries({
   noord_slaapkamer: [-6,-5], noord_woonkamer: [0,-7], noord_keuken: [7,-7],
   cafe: [-7,0], plein: [0,0], winkel: [7,0],
   zuid_keuken: [-7,7], zuid_woonkamer: [0,7], zuid_slaapkamer: [7,7]
@@ -9,7 +10,7 @@ const origins = new Map(Object.entries({
 const key = (x,y) => x + "," + y;
 const iso = (x,y) => [(x-y)*32, (x+y)*16];
 
-function doorCenter(room, neighbor) {
+function doorCenter(origins, room, neighbor) {
   const [x,y] = origins.get(room.id), door = room.doorways[neighbor];
   return [x+door.x, y+door.y];
 }
@@ -36,7 +37,32 @@ function street(start, end, occupied, limits) {
   }
 }
 
+// A world whose rooms all carry a map origin (ADR 0012): the outdoor room is the base,
+// buildings stand on its blocked tiles and paired doors touch, so a link is one step.
+function configured(rooms) {
+  const origins = new Map(rooms.map(r => [r.id, [r.map.x, r.map.y]]));
+  const corners = [], links = new Map();
+  for (const room of rooms) {
+    const [x,y] = origins.get(room.id);
+    for (const dx of [0,room.width]) for (const dy of [0,room.height]) corners.push(iso(x+dx,y+dy));
+    for (const destination of Object.keys(room.doorways)) {
+      const neighbor = rooms.find(r => r.id === destination);
+      if (!neighbor?.doorways[room.id]) return;
+      links.set(room.id+"/"+destination,
+        [doorCenter(origins,room,destination), doorCenter(origins,neighbor,room.id)]);
+    }
+  }
+  // The largest room at the origin is the ground everything else stands on.
+  const base = rooms.filter(r => r.map.x === 0 && r.map.y === 0)
+    .sort((a,b) => b.width*b.height - a.width*a.height)[0];
+  const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+  return {origins, base: base?.id, streets: [], links, plots: [],
+    left:Math.min(...xs)-24, right:Math.max(...xs)+24, top:Math.min(...ys)-48, bottom:Math.max(...ys)+52};
+}
+
 export function neighborhood(rooms) {
+  if (rooms.length && rooms.every(r => r.map)) return configured(rooms);
+  const origins = legacyOrigins;
   if (rooms.length !== origins.size || rooms.some(r => !origins.has(r.id))) return;
   const occupied = new Set(), corners = [], links = new Map(), streets = [];
   for (const room of rooms) {
@@ -54,7 +80,7 @@ export function neighborhood(rooms) {
       const neighbor = rooms.find(r => r.id === destination);
       if (!neighbor?.doorways[room.id]) return;
       if (room.id >= destination) continue;
-      const path = street(doorCenter(room,destination), doorCenter(neighbor,room.id),
+      const path = street(doorCenter(origins,room,destination), doorCenter(origins,neighbor,room.id),
         occupied, [-8,-8,12,12]);
       if (!path) return;
       streets.push(path);
@@ -64,7 +90,9 @@ export function neighborhood(rooms) {
     }
   }
   const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
-  return {streets, links, left:Math.min(...xs)-24, right:Math.max(...xs)+24,
+  // A continuous plot for each house keeps its three cutaway rooms together.
+  const plots = [[-6.25,-7.3,12.25,-1.65,"#c6d7bd"], [-7.25,6.65,12.25,12.3,"#d1d7be"]];
+  return {origins, streets, links, plots, left:Math.min(...xs)-24, right:Math.max(...xs)+24,
     top:Math.min(...ys)-48, bottom:Math.max(...ys)+52};
 }
 
@@ -77,10 +105,7 @@ export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
     const [u,v] = iso(x,y);
     return [ox+u*scale,oy+v*scale];
   }
-  // A continuous plot for each house keeps its three cutaway rooms together.
-  for (const [left,top,right,bottom,fill] of [
-    [-6.25,-7.3,12.25,-1.65,"#c6d7bd"], [-7.25,6.65,12.25,12.3,"#d1d7be"]
-  ]) {
+  for (const [left,top,right,bottom,fill] of layout.plots) {
     ctx.beginPath();
     ctx.moveTo(...screen(left,top));
     for (const corner of [[right,top],[right,bottom],[left,bottom]]) ctx.lineTo(...screen(...corner));
@@ -101,13 +126,50 @@ export function paintNeighborhood(canvas, layout, rooms, poses, selected) {
       ctx.stroke();
     }
   }
-  const anchors = [], labels = [];
-  for (const room of rooms) {
-    const [x,y] = origins.get(room.id), [u,v] = screen(x,y);
-    anchors.push(...drawRoom(ctx,room,poses.filter(p => p.room === room.id && !p.crossing),
-      selected,u,v,scale));
+  const anchors = [], labels = [], origins = layout.origins;
+  const standing = id => poses.filter(p => p.room === id && !p.crossing);
+  const label = room => {
+    const [x,y] = origins.get(room.id);
     const [lx,ly] = screen(x+room.width/2,y+room.height/2);
-    labels.push({room, x:lx, y:ly+(room.width+room.height)*8*scale+6});
+    // Configured maps pack buildings tightly: label the centre, not below the room.
+    labels.push({room, x:lx, y:layout.base ? ly-6 : ly+(room.width+room.height)*8*scale+6});
+  };
+  const base = rooms.find(r => r.id === layout.base);
+  const buildings = rooms.filter(r => r !== base)
+    .sort((a,b) => origins.get(a.id)[0]+origins.get(a.id)[1] - origins.get(b.id)[0]-origins.get(b.id)[1]);
+  if (base) {
+    // Ground first, without the tiles under buildings; outdoor people are drawn
+    // after the last building they stand in front of (south or east of it).
+    const under = new Set();
+    for (const r of buildings) {
+      const [x,y] = origins.get(r.id);
+      for (let dx=0; dx<r.width; dx++) for (let dy=0; dy<r.height; dy++) under.add((x+dx)+","+(y+dy));
+    }
+    const [u,v] = screen(0,0);
+    drawRoom(ctx,base,[],selected,u,v,scale,{skip:under,actors:false});
+    const after = new Map(buildings.map((_,i) => [i,[]])), before = [];
+    for (const p of standing(base.id)) {
+      let last = -1;
+      buildings.forEach((r,i) => {
+        const [x,y] = origins.get(r.id);
+        if (p.x >= x+r.width || p.y >= y+r.height) last = i;
+      });
+      (last < 0 ? before : after.get(last)).push(p);
+    }
+    anchors.push(...drawRoom(ctx,base,before,selected,u,v,scale,{actorsOnly:true}));
+    buildings.forEach((room,i) => {
+      const [x,y] = origins.get(room.id), [bu,bv] = screen(x,y);
+      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,bu,bv,scale));
+      anchors.push(...drawRoom(ctx,base,after.get(i),selected,u,v,scale,{actorsOnly:true}));
+      label(room);
+    });
+    label(base);
+  } else {
+    for (const room of rooms) {
+      const [x,y] = origins.get(room.id), [u,v] = screen(x,y);
+      anchors.push(...drawRoom(ctx,room,standing(room.id),selected,u,v,scale));
+      label(room);
+    }
   }
   for (const actor of poses.filter(p => p.crossing)) {
     const {to, fraction} = actor.crossing;

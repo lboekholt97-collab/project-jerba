@@ -7,11 +7,12 @@
   echte afbeeldingen in `config/private/` (niet in Git). Docs zijn verdeeld over
   `milestones/`, `research/`, `decisions/` en `original/`. In `data/` staan `runs/` (per wereld
   en provider), `trials/` (bewaarde metingen) en `tmp/` (testuitvoer). Zie de README.
-- `.\jerba start` draait nu `m3b_demo` met de mock. Andere werelden kies je met `-World`.
+- `.\jerba start` draait nu de nieuwe wereld `buurt` (ADR 0012, increment 2 en 3) met de mock.
+  Andere werelden kies je met `-World`.
 - `uv run pytest` schrijft zonder extra opties naar `data/tmp/pytest`.
 - Volgende stap volgens de [bijgestelde ADR 0012](decisions/0012-spots-outdoors-dialogue.md):
-  de nieuwe wereld met buitenruimte, plekken en meubels in de kijker. Daarna de gesprekken,
-  en daarna een ADR voor de visuele fase. Echte profielen zijn uitgesteld.
+  increment 4, de gesprekken. Daarna een ADR voor de visuele fase. Echte profielen zijn uitgesteld.
+- Voor de lead: 24 lege testmappen in `data/` vragen beheerdersrechten om te verwijderen.
 
 ## Vloerbeweging in de demo
 

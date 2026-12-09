@@ -34,22 +34,32 @@ function committedMotion(before, after, events, now) {
     const points = [before,after].map(a => ({...a.position,room:a.room}));
     return {points,start:now,weights:1,duration:260};
   }
-  const steps = events.filter(e => e.actor === after.id && e.action === "move" &&
+  // A walk is a move to another room (ends with a door crossing) or a go to a spot
+  // in the same room (ends on the spot). Both report one event per committed tile.
+  const steps = events.filter(e => e.actor === after.id && (e.action === "move" || e.action === "go") &&
     (e.kind === "movement_step" || e.kind === "completed"));
   if (!steps.length) return;
-  const walk = steps[0].walk;
+  const walk = steps[0].walk, toSpot = steps[0].action === "go";
   if (steps.some(e => e.walk !== walk)) return;
   let destination = before.destination, route = before.route;
   if (walk !== before.walk) {
     if (!events.some(e => e.kind === "started" && e.walk === walk && e.room === before.room)) return;
-    destination = steps.at(-1).kind === "completed" ? after.room : after.destination;
-    route = before.approaches?.[destination];
+    if (toSpot) {
+      const room = roomById(after.room), done = steps.at(-1).kind === "completed";
+      const spot = done ? Object.keys(room?.spots || {}).find(k =>
+        room.spots[k].position.x === after.position.x && room.spots[k].position.y === after.position.y)
+        : after.spot;
+      route = before.approaches?.["spot:" + spot];
+    } else {
+      destination = steps.at(-1).kind === "completed" ? after.room : after.destination;
+      route = before.approaches?.[destination];
+    }
     if (!route) return;
   }
   const points = [{...before.position, room: before.room}];
   let index = 0;
   for (const step of steps) {
-    const position = step.kind === "completed"
+    const position = step.kind === "completed" && !toSpot
       ? roomById(step.room)?.doorways[before.room] : route[index++];
     if (!position) return;
     points.push({...position, room: step.room});
@@ -94,8 +104,10 @@ function updateInspector() {
   const actor = actorById(selected);
   $("actor-name").textContent = actor.name;
   $("actor-room").textContent = roomById(actor.room).name;
+  const spot = actor.spot && roomById(actor.room).spots?.[actor.spot];
   $("activity").textContent = actor.destination
-    ? "Onderweg naar " + roomById(actor.destination).name : actionLabel(actor.activity);
+    ? "Onderweg naar " + roomById(actor.destination).name
+    : spot ? "Loopt naar " + spot.name.toLowerCase() : actionLabel(actor.activity);
   $("position").textContent = "Tegel (" + actor.position.x + ", " + actor.position.y + ")";
   portrait($("portrait"), actor.id);
   $("follow").disabled = false;

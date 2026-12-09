@@ -1,7 +1,7 @@
 # Eén commando voor de lokale demo: .\jerba start | stop | status | clean [-World <naam>] [-Ollama] [-Fresh]
 param(
     [Parameter(Position = 0)][ValidateSet("start", "stop", "status", "clean")][string]$Command = "start",
-    [string]$World = "m3b_demo",  # een bestand in config/worlds (zonder .json) of config/private
+    [string]$World = "buurt",      # een bestand in config/worlds (zonder .json) of config/private
     [switch]$Ollama,          # echte lokale modelbeslissingen via Ollama in plaats van de mock
     [switch]$NoBrowser,       # open de browser niet automatisch
     [switch]$Fresh,           # begin opnieuw: verwijdert alleen de database van deze wereld en provider

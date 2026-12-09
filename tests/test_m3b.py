@@ -238,3 +238,27 @@ def test_buurt_mock_run_walks_outdoors_and_replays(buurt, tmp_path):
         for request in decisions:
             replay.submit(*request)
         assert asdict(replay.state()) == expected
+
+
+def test_projection_reports_spot_walks_and_map(raw_config, tmp_path):
+    from jerba.adapters.observer.projection import snapshot
+
+    path = tmp_path / "walk.sqlite3"
+    with Store(path, WorldConfig.model_validate(raw_config)) as writer:
+        before = snapshot(path)
+        mira = next(a for a in before["actors"] if a["id"] == "mira")
+        assert [(p["x"], p["y"]) for p in mira["approaches"]["spot:kast"]] == [
+            (0, 2),
+            (1, 2),
+            (2, 2),
+        ]
+        writer.submit("rest-l", "lot", '{"kind":"sleep"}')
+        writer.submit("walk", "mira", '{"kind":"go","target":"kast"}')
+        writer.submit("rest-s", "sam", '{"kind":"wait"}')
+        walking = next(a for a in snapshot(path)["actors"] if a["id"] == "mira")
+        assert walking["spot"] == "kast" and walking["walk"] == "walk"
+        after = snapshot(path)
+        steps = [e for e in after["events"] if e.get("walk") == "walk" and e["kind"] != "started"]
+        assert all(e["action"] == "go" for e in steps)
+        room = next(r for r in after["rooms"] if r["id"] == "noord_slaapkamer")
+        assert room["spots"]["kast"]["position"] == {"x": 2, "y": 2} and room["map"] is None
