@@ -131,6 +131,8 @@ class Room:
     food: int
     travel: dict[str, int] = field(default_factory=dict)  # neighbor -> ticks; else move_ticks
     grid: Grid | None = None
+    # Top-left corner on a shared presentation map. Viewers only; never used by the rules.
+    map: Position | None = None
 
 
 @dataclass

@@ -1,0 +1,1943 @@
+{
+  "fictional": true,
+  "version": "m2c",
+  "rules_version": "m3b-1",
+  "cognition": true,
+  "conversations": true,
+  "rules": {
+    "move_ticks": 1,
+    "eat_min_hunger": 30,
+    "move_energy_extra": 1,
+    "inventory_limit": 5
+  },
+  "items": [
+    {
+      "id": "brood",
+      "name": "Brood",
+      "edible": true,
+      "meal_relief": 35
+    },
+    {
+      "id": "appel",
+      "name": "Appel",
+      "edible": true,
+      "meal_relief": 20
+    },
+    {
+      "id": "soep",
+      "name": "Kom soep",
+      "edible": true,
+      "meal_relief": 45
+    },
+    {
+      "id": "schrift",
+      "name": "Schrift"
+    },
+    {
+      "id": "papier",
+      "name": "Papier"
+    },
+    {
+      "id": "lijm",
+      "name": "Lijm"
+    }
+  ],
+  "households": [
+    {
+      "id": "huis_a",
+      "name": "Huishouden Mira en Sam (fictief)",
+      "members": [
+        "mira",
+        "sam"
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "id": "buiten",
+      "name": "Buiten",
+      "public": true,
+      "neighbors": [
+        "a_woonkamer",
+        "b_woonkeuken",
+        "c_woonkeuken",
+        "cafe",
+        "d_schuur",
+        "d_woonkamer",
+        "winkel"
+      ],
+      "grid": {
+        "width": 28,
+        "height": 20,
+        "doorways": {
+          "a_woonkamer": {
+            "x": 8,
+            "y": 7
+          },
+          "b_woonkeuken": {
+            "x": 20,
+            "y": 7
+          },
+          "c_woonkeuken": {
+            "x": 4,
+            "y": 13
+          },
+          "d_woonkamer": {
+            "x": 14,
+            "y": 13
+          },
+          "d_schuur": {
+            "x": 23,
+            "y": 14
+          },
+          "cafe": {
+            "x": 21,
+            "y": 9
+          },
+          "winkel": {
+            "x": 5,
+            "y": 9
+          }
+        },
+        "spots": {
+          "marktkraam": {
+            "name": "Marktkraam",
+            "position": {
+              "x": 9,
+              "y": 10
+            },
+            "uses": []
+          },
+          "bankje_markt": {
+            "name": "Bankje bij de markt",
+            "position": {
+              "x": 8,
+              "y": 12
+            },
+            "uses": [
+              "sit"
+            ]
+          },
+          "bankje_plein": {
+            "name": "Bankje op het plein",
+            "position": {
+              "x": 13,
+              "y": 12
+            },
+            "uses": [
+              "sit"
+            ]
+          },
+          "schommel": {
+            "name": "Schommel",
+            "position": {
+              "x": 17,
+              "y": 10
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          },
+          "zandbak": {
+            "name": "Zandbak",
+            "position": {
+              "x": 19,
+              "y": 11
+            },
+            "uses": [
+              "sit"
+            ]
+          }
+        },
+        "blocked": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 27,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 5,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 10,
+            "y": 2
+          },
+          {
+            "x": 11,
+            "y": 2
+          },
+          {
+            "x": 12,
+            "y": 2
+          },
+          {
+            "x": 13,
+            "y": 2
+          },
+          {
+            "x": 14,
+            "y": 2
+          },
+          {
+            "x": 15,
+            "y": 2
+          },
+          {
+            "x": 18,
+            "y": 2
+          },
+          {
+            "x": 19,
+            "y": 2
+          },
+          {
+            "x": 20,
+            "y": 2
+          },
+          {
+            "x": 21,
+            "y": 2
+          },
+          {
+            "x": 22,
+            "y": 2
+          },
+          {
+            "x": 23,
+            "y": 2
+          },
+          {
+            "x": 24,
+            "y": 2
+          },
+          {
+            "x": 25,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 5,
+            "y": 3
+          },
+          {
+            "x": 6,
+            "y": 3
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          },
+          {
+            "x": 10,
+            "y": 3
+          },
+          {
+            "x": 11,
+            "y": 3
+          },
+          {
+            "x": 12,
+            "y": 3
+          },
+          {
+            "x": 13,
+            "y": 3
+          },
+          {
+            "x": 14,
+            "y": 3
+          },
+          {
+            "x": 15,
+            "y": 3
+          },
+          {
+            "x": 18,
+            "y": 3
+          },
+          {
+            "x": 19,
+            "y": 3
+          },
+          {
+            "x": 20,
+            "y": 3
+          },
+          {
+            "x": 21,
+            "y": 3
+          },
+          {
+            "x": 22,
+            "y": 3
+          },
+          {
+            "x": 23,
+            "y": 3
+          },
+          {
+            "x": 24,
+            "y": 3
+          },
+          {
+            "x": 25,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 4
+          },
+          {
+            "x": 3,
+            "y": 4
+          },
+          {
+            "x": 4,
+            "y": 4
+          },
+          {
+            "x": 5,
+            "y": 4
+          },
+          {
+            "x": 6,
+            "y": 4
+          },
+          {
+            "x": 7,
+            "y": 4
+          },
+          {
+            "x": 8,
+            "y": 4
+          },
+          {
+            "x": 9,
+            "y": 4
+          },
+          {
+            "x": 10,
+            "y": 4
+          },
+          {
+            "x": 11,
+            "y": 4
+          },
+          {
+            "x": 12,
+            "y": 4
+          },
+          {
+            "x": 13,
+            "y": 4
+          },
+          {
+            "x": 14,
+            "y": 4
+          },
+          {
+            "x": 15,
+            "y": 4
+          },
+          {
+            "x": 18,
+            "y": 4
+          },
+          {
+            "x": 19,
+            "y": 4
+          },
+          {
+            "x": 20,
+            "y": 4
+          },
+          {
+            "x": 21,
+            "y": 4
+          },
+          {
+            "x": 22,
+            "y": 4
+          },
+          {
+            "x": 23,
+            "y": 4
+          },
+          {
+            "x": 24,
+            "y": 4
+          },
+          {
+            "x": 25,
+            "y": 4
+          },
+          {
+            "x": 2,
+            "y": 5
+          },
+          {
+            "x": 3,
+            "y": 5
+          },
+          {
+            "x": 4,
+            "y": 5
+          },
+          {
+            "x": 5,
+            "y": 5
+          },
+          {
+            "x": 6,
+            "y": 5
+          },
+          {
+            "x": 7,
+            "y": 5
+          },
+          {
+            "x": 8,
+            "y": 5
+          },
+          {
+            "x": 9,
+            "y": 5
+          },
+          {
+            "x": 10,
+            "y": 5
+          },
+          {
+            "x": 11,
+            "y": 5
+          },
+          {
+            "x": 12,
+            "y": 5
+          },
+          {
+            "x": 13,
+            "y": 5
+          },
+          {
+            "x": 14,
+            "y": 5
+          },
+          {
+            "x": 15,
+            "y": 5
+          },
+          {
+            "x": 18,
+            "y": 5
+          },
+          {
+            "x": 19,
+            "y": 5
+          },
+          {
+            "x": 20,
+            "y": 5
+          },
+          {
+            "x": 21,
+            "y": 5
+          },
+          {
+            "x": 22,
+            "y": 5
+          },
+          {
+            "x": 23,
+            "y": 5
+          },
+          {
+            "x": 24,
+            "y": 5
+          },
+          {
+            "x": 25,
+            "y": 5
+          },
+          {
+            "x": 2,
+            "y": 6
+          },
+          {
+            "x": 3,
+            "y": 6
+          },
+          {
+            "x": 4,
+            "y": 6
+          },
+          {
+            "x": 5,
+            "y": 6
+          },
+          {
+            "x": 6,
+            "y": 6
+          },
+          {
+            "x": 7,
+            "y": 6
+          },
+          {
+            "x": 8,
+            "y": 6
+          },
+          {
+            "x": 9,
+            "y": 6
+          },
+          {
+            "x": 10,
+            "y": 6
+          },
+          {
+            "x": 11,
+            "y": 6
+          },
+          {
+            "x": 12,
+            "y": 6
+          },
+          {
+            "x": 13,
+            "y": 6
+          },
+          {
+            "x": 14,
+            "y": 6
+          },
+          {
+            "x": 15,
+            "y": 6
+          },
+          {
+            "x": 18,
+            "y": 6
+          },
+          {
+            "x": 19,
+            "y": 6
+          },
+          {
+            "x": 20,
+            "y": 6
+          },
+          {
+            "x": 21,
+            "y": 6
+          },
+          {
+            "x": 22,
+            "y": 6
+          },
+          {
+            "x": 23,
+            "y": 6
+          },
+          {
+            "x": 24,
+            "y": 6
+          },
+          {
+            "x": 25,
+            "y": 6
+          },
+          {
+            "x": 1,
+            "y": 8
+          },
+          {
+            "x": 2,
+            "y": 8
+          },
+          {
+            "x": 3,
+            "y": 8
+          },
+          {
+            "x": 4,
+            "y": 8
+          },
+          {
+            "x": 10,
+            "y": 8
+          },
+          {
+            "x": 16,
+            "y": 8
+          },
+          {
+            "x": 22,
+            "y": 8
+          },
+          {
+            "x": 23,
+            "y": 8
+          },
+          {
+            "x": 24,
+            "y": 8
+          },
+          {
+            "x": 25,
+            "y": 8
+          },
+          {
+            "x": 26,
+            "y": 8
+          },
+          {
+            "x": 1,
+            "y": 9
+          },
+          {
+            "x": 2,
+            "y": 9
+          },
+          {
+            "x": 3,
+            "y": 9
+          },
+          {
+            "x": 4,
+            "y": 9
+          },
+          {
+            "x": 22,
+            "y": 9
+          },
+          {
+            "x": 23,
+            "y": 9
+          },
+          {
+            "x": 24,
+            "y": 9
+          },
+          {
+            "x": 25,
+            "y": 9
+          },
+          {
+            "x": 26,
+            "y": 9
+          },
+          {
+            "x": 1,
+            "y": 10
+          },
+          {
+            "x": 2,
+            "y": 10
+          },
+          {
+            "x": 3,
+            "y": 10
+          },
+          {
+            "x": 4,
+            "y": 10
+          },
+          {
+            "x": 13,
+            "y": 10
+          },
+          {
+            "x": 14,
+            "y": 10
+          },
+          {
+            "x": 22,
+            "y": 10
+          },
+          {
+            "x": 23,
+            "y": 10
+          },
+          {
+            "x": 24,
+            "y": 10
+          },
+          {
+            "x": 25,
+            "y": 10
+          },
+          {
+            "x": 26,
+            "y": 10
+          },
+          {
+            "x": 1,
+            "y": 11
+          },
+          {
+            "x": 2,
+            "y": 11
+          },
+          {
+            "x": 3,
+            "y": 11
+          },
+          {
+            "x": 4,
+            "y": 11
+          },
+          {
+            "x": 22,
+            "y": 11
+          },
+          {
+            "x": 23,
+            "y": 11
+          },
+          {
+            "x": 24,
+            "y": 11
+          },
+          {
+            "x": 25,
+            "y": 11
+          },
+          {
+            "x": 26,
+            "y": 11
+          },
+          {
+            "x": 2,
+            "y": 14
+          },
+          {
+            "x": 3,
+            "y": 14
+          },
+          {
+            "x": 4,
+            "y": 14
+          },
+          {
+            "x": 5,
+            "y": 14
+          },
+          {
+            "x": 6,
+            "y": 14
+          },
+          {
+            "x": 7,
+            "y": 14
+          },
+          {
+            "x": 8,
+            "y": 14
+          },
+          {
+            "x": 9,
+            "y": 14
+          },
+          {
+            "x": 12,
+            "y": 14
+          },
+          {
+            "x": 13,
+            "y": 14
+          },
+          {
+            "x": 14,
+            "y": 14
+          },
+          {
+            "x": 15,
+            "y": 14
+          },
+          {
+            "x": 16,
+            "y": 14
+          },
+          {
+            "x": 17,
+            "y": 14
+          },
+          {
+            "x": 18,
+            "y": 14
+          },
+          {
+            "x": 19,
+            "y": 14
+          },
+          {
+            "x": 20,
+            "y": 14
+          },
+          {
+            "x": 2,
+            "y": 15
+          },
+          {
+            "x": 3,
+            "y": 15
+          },
+          {
+            "x": 4,
+            "y": 15
+          },
+          {
+            "x": 5,
+            "y": 15
+          },
+          {
+            "x": 6,
+            "y": 15
+          },
+          {
+            "x": 7,
+            "y": 15
+          },
+          {
+            "x": 8,
+            "y": 15
+          },
+          {
+            "x": 9,
+            "y": 15
+          },
+          {
+            "x": 12,
+            "y": 15
+          },
+          {
+            "x": 13,
+            "y": 15
+          },
+          {
+            "x": 14,
+            "y": 15
+          },
+          {
+            "x": 15,
+            "y": 15
+          },
+          {
+            "x": 16,
+            "y": 15
+          },
+          {
+            "x": 17,
+            "y": 15
+          },
+          {
+            "x": 18,
+            "y": 15
+          },
+          {
+            "x": 19,
+            "y": 15
+          },
+          {
+            "x": 20,
+            "y": 15
+          },
+          {
+            "x": 22,
+            "y": 15
+          },
+          {
+            "x": 23,
+            "y": 15
+          },
+          {
+            "x": 24,
+            "y": 15
+          },
+          {
+            "x": 2,
+            "y": 16
+          },
+          {
+            "x": 3,
+            "y": 16
+          },
+          {
+            "x": 4,
+            "y": 16
+          },
+          {
+            "x": 5,
+            "y": 16
+          },
+          {
+            "x": 6,
+            "y": 16
+          },
+          {
+            "x": 7,
+            "y": 16
+          },
+          {
+            "x": 8,
+            "y": 16
+          },
+          {
+            "x": 9,
+            "y": 16
+          },
+          {
+            "x": 12,
+            "y": 16
+          },
+          {
+            "x": 13,
+            "y": 16
+          },
+          {
+            "x": 14,
+            "y": 16
+          },
+          {
+            "x": 15,
+            "y": 16
+          },
+          {
+            "x": 16,
+            "y": 16
+          },
+          {
+            "x": 17,
+            "y": 16
+          },
+          {
+            "x": 18,
+            "y": 16
+          },
+          {
+            "x": 19,
+            "y": 16
+          },
+          {
+            "x": 20,
+            "y": 16
+          },
+          {
+            "x": 22,
+            "y": 16
+          },
+          {
+            "x": 23,
+            "y": 16
+          },
+          {
+            "x": 24,
+            "y": 16
+          },
+          {
+            "x": 2,
+            "y": 17
+          },
+          {
+            "x": 3,
+            "y": 17
+          },
+          {
+            "x": 4,
+            "y": 17
+          },
+          {
+            "x": 5,
+            "y": 17
+          },
+          {
+            "x": 6,
+            "y": 17
+          },
+          {
+            "x": 7,
+            "y": 17
+          },
+          {
+            "x": 8,
+            "y": 17
+          },
+          {
+            "x": 9,
+            "y": 17
+          },
+          {
+            "x": 12,
+            "y": 17
+          },
+          {
+            "x": 13,
+            "y": 17
+          },
+          {
+            "x": 14,
+            "y": 17
+          },
+          {
+            "x": 15,
+            "y": 17
+          },
+          {
+            "x": 16,
+            "y": 17
+          },
+          {
+            "x": 17,
+            "y": 17
+          },
+          {
+            "x": 18,
+            "y": 17
+          },
+          {
+            "x": 19,
+            "y": 17
+          },
+          {
+            "x": 20,
+            "y": 17
+          },
+          {
+            "x": 22,
+            "y": 17
+          },
+          {
+            "x": 23,
+            "y": 17
+          },
+          {
+            "x": 24,
+            "y": 17
+          },
+          {
+            "x": 2,
+            "y": 18
+          },
+          {
+            "x": 3,
+            "y": 18
+          },
+          {
+            "x": 4,
+            "y": 18
+          },
+          {
+            "x": 5,
+            "y": 18
+          },
+          {
+            "x": 6,
+            "y": 18
+          },
+          {
+            "x": 7,
+            "y": 18
+          },
+          {
+            "x": 8,
+            "y": 18
+          },
+          {
+            "x": 9,
+            "y": 18
+          },
+          {
+            "x": 12,
+            "y": 18
+          },
+          {
+            "x": 13,
+            "y": 18
+          },
+          {
+            "x": 14,
+            "y": 18
+          },
+          {
+            "x": 15,
+            "y": 18
+          },
+          {
+            "x": 16,
+            "y": 18
+          },
+          {
+            "x": 17,
+            "y": 18
+          },
+          {
+            "x": 18,
+            "y": 18
+          },
+          {
+            "x": 19,
+            "y": 18
+          },
+          {
+            "x": 20,
+            "y": 18
+          },
+          {
+            "x": 0,
+            "y": 19
+          },
+          {
+            "x": 27,
+            "y": 19
+          }
+        ]
+      },
+      "map": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "a_slaapkamer",
+      "name": "Slaapkamer Mira en Sam",
+      "allowed": [
+        "huis_a"
+      ],
+      "neighbors": [
+        "a_woonkamer"
+      ],
+      "grid": {
+        "width": 4,
+        "height": 5,
+        "doorways": {
+          "a_woonkamer": {
+            "x": 3,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bed_mira": {
+            "name": "Bed van Mira",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": [
+              "sleep"
+            ]
+          },
+          "bed_sam": {
+            "name": "Bed van Sam",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "sleep"
+            ]
+          },
+          "kast": {
+            "name": "Kast van Mira",
+            "position": {
+              "x": 3,
+              "y": 0
+            },
+            "uses": []
+          }
+        }
+      },
+      "map": {
+        "x": 2,
+        "y": 2
+      }
+    },
+    {
+      "id": "a_woonkamer",
+      "name": "Woonkamer Mira en Sam",
+      "allowed": [
+        "huis_a"
+      ],
+      "neighbors": [
+        "a_keuken",
+        "a_slaapkamer",
+        "buiten"
+      ],
+      "grid": {
+        "width": 6,
+        "height": 5,
+        "doorways": {
+          "a_slaapkamer": {
+            "x": 0,
+            "y": 2
+          },
+          "a_keuken": {
+            "x": 5,
+            "y": 2
+          },
+          "buiten": {
+            "x": 2,
+            "y": 4
+          }
+        },
+        "spots": {
+          "bank": {
+            "name": "Bank",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          },
+          "bureau": {
+            "name": "Bureau",
+            "position": {
+              "x": 5,
+              "y": 0
+            },
+            "uses": [
+              "create"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 6,
+        "y": 2
+      }
+    },
+    {
+      "id": "a_keuken",
+      "name": "Keuken Mira en Sam",
+      "allowed": [
+        "huis_a"
+      ],
+      "neighbors": [
+        "a_woonkamer"
+      ],
+      "grid": {
+        "width": 4,
+        "height": 5,
+        "doorways": {
+          "a_woonkamer": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 3,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Keukentafel",
+            "position": {
+              "x": 1,
+              "y": 3
+            },
+            "uses": [
+              "eat"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 12,
+        "y": 2
+      }
+    },
+    {
+      "id": "b_woonkeuken",
+      "name": "Woonkeuken Lot",
+      "allowed": [
+        "lot"
+      ],
+      "neighbors": [
+        "b_slaapkamer",
+        "buiten"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "doorways": {
+          "b_slaapkamer": {
+            "x": 4,
+            "y": 2
+          },
+          "buiten": {
+            "x": 2,
+            "y": 4
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 4,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Tafel",
+            "position": {
+              "x": 0,
+              "y": 1
+            },
+            "uses": [
+              "eat"
+            ]
+          },
+          "werktafel": {
+            "name": "Werktafel",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": [
+              "create"
+            ]
+          },
+          "bank": {
+            "name": "Bank",
+            "position": {
+              "x": 4,
+              "y": 4
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 18,
+        "y": 2
+      }
+    },
+    {
+      "id": "b_slaapkamer",
+      "name": "Slaapkamer Lot",
+      "allowed": [
+        "lot"
+      ],
+      "neighbors": [
+        "b_woonkeuken"
+      ],
+      "grid": {
+        "width": 3,
+        "height": 5,
+        "doorways": {
+          "b_woonkeuken": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bed": {
+            "name": "Bed",
+            "position": {
+              "x": 2,
+              "y": 0
+            },
+            "uses": [
+              "sleep"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 23,
+        "y": 2
+      }
+    },
+    {
+      "id": "c_woonkeuken",
+      "name": "Woonkeuken Ravi",
+      "allowed": [
+        "ravi"
+      ],
+      "neighbors": [
+        "buiten",
+        "c_slaapkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "doorways": {
+          "c_slaapkamer": {
+            "x": 4,
+            "y": 2
+          },
+          "buiten": {
+            "x": 2,
+            "y": 0
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Tafel",
+            "position": {
+              "x": 1,
+              "y": 3
+            },
+            "uses": [
+              "eat"
+            ]
+          },
+          "leesstoel": {
+            "name": "Leesstoel",
+            "position": {
+              "x": 4,
+              "y": 4
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 2,
+        "y": 14
+      }
+    },
+    {
+      "id": "c_slaapkamer",
+      "name": "Slaapkamer Ravi",
+      "allowed": [
+        "ravi"
+      ],
+      "neighbors": [
+        "c_woonkeuken"
+      ],
+      "grid": {
+        "width": 3,
+        "height": 5,
+        "doorways": {
+          "c_woonkeuken": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bed": {
+            "name": "Bed",
+            "position": {
+              "x": 2,
+              "y": 4
+            },
+            "uses": [
+              "sleep"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 7,
+        "y": 14
+      }
+    },
+    {
+      "id": "d_woonkamer",
+      "name": "Woonkamer Noor",
+      "allowed": [
+        "noor"
+      ],
+      "neighbors": [
+        "buiten",
+        "d_slaapkamer"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 5,
+        "doorways": {
+          "d_slaapkamer": {
+            "x": 4,
+            "y": 2
+          },
+          "buiten": {
+            "x": 2,
+            "y": 0
+          }
+        },
+        "spots": {
+          "koelkast": {
+            "name": "Koelkast",
+            "position": {
+              "x": 0,
+              "y": 4
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Tafel",
+            "position": {
+              "x": 1,
+              "y": 2
+            },
+            "uses": [
+              "eat"
+            ]
+          },
+          "gamestoel": {
+            "name": "Gamestoel",
+            "position": {
+              "x": 4,
+              "y": 4
+            },
+            "uses": [
+              "leisure",
+              "sit"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 12,
+        "y": 14
+      }
+    },
+    {
+      "id": "d_slaapkamer",
+      "name": "Slaapkamer Noor",
+      "allowed": [
+        "noor"
+      ],
+      "neighbors": [
+        "d_woonkamer"
+      ],
+      "grid": {
+        "width": 4,
+        "height": 5,
+        "doorways": {
+          "d_woonkamer": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        "spots": {
+          "bed": {
+            "name": "Bed",
+            "position": {
+              "x": 3,
+              "y": 4
+            },
+            "uses": [
+              "sleep"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 17,
+        "y": 14
+      }
+    },
+    {
+      "id": "d_schuur",
+      "name": "Schuur van Noor",
+      "allowed": [
+        "noor"
+      ],
+      "neighbors": [
+        "buiten"
+      ],
+      "grid": {
+        "width": 3,
+        "height": 3,
+        "doorways": {
+          "buiten": {
+            "x": 1,
+            "y": 0
+          }
+        },
+        "spots": {
+          "werkbank": {
+            "name": "Werkbank",
+            "position": {
+              "x": 1,
+              "y": 2
+            },
+            "uses": [
+              "create"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 22,
+        "y": 15
+      }
+    },
+    {
+      "id": "cafe",
+      "name": "Café",
+      "public": true,
+      "neighbors": [
+        "buiten"
+      ],
+      "grid": {
+        "width": 5,
+        "height": 4,
+        "doorways": {
+          "buiten": {
+            "x": 0,
+            "y": 1
+          }
+        },
+        "spots": {
+          "toonbank": {
+            "name": "Toonbank",
+            "position": {
+              "x": 4,
+              "y": 0
+            },
+            "uses": []
+          },
+          "tafel": {
+            "name": "Cafétafel",
+            "position": {
+              "x": 2,
+              "y": 2
+            },
+            "uses": [
+              "eat",
+              "sit"
+            ]
+          }
+        }
+      },
+      "map": {
+        "x": 22,
+        "y": 8
+      }
+    },
+    {
+      "id": "winkel",
+      "name": "Winkel",
+      "public": true,
+      "neighbors": [
+        "buiten"
+      ],
+      "grid": {
+        "width": 4,
+        "height": 4,
+        "doorways": {
+          "buiten": {
+            "x": 3,
+            "y": 1
+          }
+        },
+        "spots": {
+          "schap": {
+            "name": "Winkelschap",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "uses": []
+          }
+        }
+      },
+      "map": {
+        "x": 1,
+        "y": 8
+      }
+    }
+  ],
+  "containers": [
+    {
+      "id": "a_koelkast",
+      "name": "Koelkast Mira en Sam",
+      "room": "a_keuken",
+      "owner": "huis_a",
+      "capacity": 12,
+      "items": {
+        "brood": 3,
+        "appel": 3
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "mira_kast",
+      "name": "Kast van Mira",
+      "room": "a_slaapkamer",
+      "owner": "mira",
+      "capacity": 3,
+      "items": {
+        "schrift": 1
+      },
+      "spot": "kast"
+    },
+    {
+      "id": "b_koelkast",
+      "name": "Koelkast Lot",
+      "room": "b_woonkeuken",
+      "owner": "lot",
+      "capacity": 8,
+      "items": {
+        "brood": 2,
+        "appel": 2
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "c_koelkast",
+      "name": "Koelkast Ravi",
+      "room": "c_woonkeuken",
+      "owner": "ravi",
+      "capacity": 8,
+      "items": {
+        "brood": 2,
+        "appel": 2
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "d_koelkast",
+      "name": "Koelkast Noor",
+      "room": "d_woonkamer",
+      "owner": "noor",
+      "capacity": 8,
+      "items": {
+        "brood": 2,
+        "appel": 1
+      },
+      "spot": "koelkast"
+    },
+    {
+      "id": "winkel_schap",
+      "name": "Winkelschap",
+      "room": "winkel",
+      "capacity": 28,
+      "items": {
+        "brood": 4,
+        "appel": 4,
+        "papier": 4,
+        "lijm": 2
+      },
+      "spot": "schap",
+      "restock": {
+        "every_ticks": 24,
+        "amount": 2,
+        "limits": {
+          "brood": 8,
+          "appel": 8,
+          "papier": 6,
+          "lijm": 4
+        }
+      }
+    },
+    {
+      "id": "cafe_toonbank",
+      "name": "Toonbank",
+      "room": "cafe",
+      "capacity": 6,
+      "items": {
+        "soep": 2
+      },
+      "spot": "toonbank",
+      "restock": {
+        "every_ticks": 30,
+        "amount": 1,
+        "limits": {
+          "soep": 4
+        }
+      }
+    },
+    {
+      "id": "markt_kraam",
+      "name": "Marktkraam",
+      "room": "buiten",
+      "capacity": 10,
+      "items": {
+        "appel": 4
+      },
+      "spot": "marktkraam",
+      "restock": {
+        "every_ticks": 30,
+        "amount": 2,
+        "limits": {
+          "appel": 6
+        }
+      }
+    }
+  ],
+  "inhabitants": [
+    {
+      "id": "mira",
+      "name": "Mira",
+      "home": "a_slaapkamer",
+      "room": "a_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Mira bewaart een blauw schrift.",
+      "hobbies": [
+        "draw"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 1,
+        "y": 1
+      },
+      "inventory": {
+        "appel": 1
+      }
+    },
+    {
+      "id": "sam",
+      "name": "Sam",
+      "home": "a_slaapkamer",
+      "room": "a_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Sam bewaart een groene steen.",
+      "hobbies": [
+        "beat"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 1,
+        "y": 3
+      }
+    },
+    {
+      "id": "lot",
+      "name": "Lot",
+      "home": "b_slaapkamer",
+      "room": "b_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Lot bewaart een rode knoop.",
+      "hobbies": [
+        "craft"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 1,
+        "y": 1
+      },
+      "inventory": {
+        "papier": 2,
+        "lijm": 1,
+        "appel": 1
+      }
+    },
+    {
+      "id": "ravi",
+      "name": "Ravi",
+      "home": "c_slaapkamer",
+      "room": "c_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Ravi bewaart een oude kaart.",
+      "hobbies": [
+        "read"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 1,
+        "y": 3
+      },
+      "inventory": {
+        "appel": 1
+      }
+    },
+    {
+      "id": "noor",
+      "name": "Noor",
+      "home": "d_slaapkamer",
+      "room": "d_slaapkamer",
+      "hunger": 20,
+      "energy": 95,
+      "private_note": "Fictief: Noor weet als enige wat er in de schuur ligt.",
+      "hobbies": [
+        "craft"
+      ],
+      "leisure": 10,
+      "position": {
+        "x": 1,
+        "y": 1
+      },
+      "inventory": {
+        "papier": 2,
+        "lijm": 1
+      }
+    }
+  ],
+  "language": "nl",
+  "craft_materials": {
+    "papier": 2,
+    "lijm": 1
+  }
+}

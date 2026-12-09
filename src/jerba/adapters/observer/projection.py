@@ -88,7 +88,13 @@ def snapshot(path: Path, since: int | None = None) -> dict | None:
         "day": day,
         "time": f"{minute // 60:02}:{minute % 60:02}",
         "rooms": [
-            {"id": r.id, "name": r.name, "public": r.public, **asdict(r.grid)}
+            {
+                "id": r.id,
+                "name": r.name,
+                "public": r.public,
+                "map": asdict(r.map) if r.map else None,
+                **asdict(r.grid),
+            }
             for r in world.rooms.values()
             if r.grid is not None
         ],

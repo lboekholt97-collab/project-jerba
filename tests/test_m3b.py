@@ -180,3 +180,61 @@ def test_reopen_mid_run_matches_uninterrupted(raw_config, tmp_path):
     with Store(tmp_path / "split.db") as reopened:
         assert asdict(reopened.state()) == expected
         assert reopened.events() == events
+
+
+@pytest.fixture
+def buurt():
+    return WorldConfig.model_validate_json(Path("config/worlds/buurt.json").read_text("utf-8"))
+
+
+def test_buurt_map_is_consistent(buurt):
+    """Presentation data: rooms cover blocked outdoor tiles and paired doors touch."""
+    world = buurt.world()
+    outside = world.rooms["buiten"]
+    assert world.rules_version == M3B_VERSION and outside.map == Position(0, 0)
+
+    def on_map(room_id, tile):
+        origin = world.rooms[room_id].map
+        return (origin.x + tile.x, origin.y + tile.y)
+
+    footprints = set()
+    for room in world.rooms.values():
+        if room.id == "buiten":
+            continue
+        tiles_here = {
+            (room.map.x + x, room.map.y + y)
+            for x in range(room.grid.width)
+            for y in range(room.grid.height)
+        }
+        assert not tiles_here & footprints, room.id  # buildings never overlap
+        footprints |= tiles_here
+        for neighbor, door in room.grid.doorways.items():
+            (x1, y1) = on_map(room.id, door)
+            (x2, y2) = on_map(neighbor, world.rooms[neighbor].grid.doorways[room.id])
+            assert abs(x1 - x2) + abs(y1 - y2) == 1, (room.id, neighbor)
+    assert footprints <= {(p.x, p.y) for p in outside.grid.blocked}
+
+
+def test_buurt_shed_stays_private(buurt):
+    world = buurt.world()
+    lot = world.inhabitants["lot"]
+    lot.room, lot.position = "buiten", Position(23, 14)
+    assert "d_schuur" not in observe(world, "lot").destinations
+    assert not apply(world, "lot", "peek", '{"kind":"move","target":"d_schuur"}')[0].accepted
+    noor = world.inhabitants["noor"]
+    noor.room, noor.position = "buiten", Position(23, 14)
+    assert "d_schuur" in observe(world, "noor").destinations
+
+
+def test_buurt_mock_run_walks_outdoors_and_replays(buurt, tmp_path):
+    with Store(tmp_path / "buurt.db", buurt) as store:
+        for _ in range(300):
+            store.step(MockProvider())
+        expected, events = asdict(store.state()), store.events()
+        decisions = store.recorded_decisions()
+    assert not any(e["kind"] == "rejected" for e in events)
+    assert any(e["action"] == "move" and e["room"] == "buiten" for e in events)
+    with Store(tmp_path / "replay.db", buurt) as replay:
+        for request in decisions:
+            replay.submit(*request)
+        assert asdict(replay.state()) == expected

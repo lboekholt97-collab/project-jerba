@@ -81,6 +81,7 @@ class RoomConfig(Boundary):
     food: Quantity = 0
     travel: dict[Identifier, Duration] = Field(default_factory=dict)
     grid: GridConfig | None = None
+    map: PositionConfig | None = None  # presentation only (ADR 0012)
 
 
 class InhabitantConfig(Boundary):
@@ -311,7 +312,11 @@ class WorldConfig(Boundary):
             rules_version = self.rules_version or M2C_VERSION
         return World(
             rooms={
-                r.id: Room(**r.model_dump(exclude={"grid"}), grid=r.grid.grid() if r.grid else None)
+                r.id: Room(
+                    **r.model_dump(exclude={"grid", "map"}),
+                    grid=r.grid.grid() if r.grid else None,
+                    map=Position(**r.map.model_dump()) if r.map else None,
+                )
                 for r in self.rooms
             },
             inhabitants={
