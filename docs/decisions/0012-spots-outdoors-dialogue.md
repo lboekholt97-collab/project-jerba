@@ -96,3 +96,17 @@ met exacte replay en heropenen tijdens een wandeling. Totaal 408 tests, Ruff en
 `git diff --check` geslaagd. Beperkingen: samen eten (`meal`) is nog niet aan een tafel
 gebonden. De kijker tekent plekken nog niet en animeert `go` nog niet (increment 2).
 Er is geen echte-modelproef gedaan.
+
+## Bijgestelde volgorde (9 december 2026)
+
+De lead stelde na increment 1 de volgorde bij:
+
+- Increment 2 en 3 worden samen één nieuwe wereld met de indeling uit PROJECT_PLAN.md: het huis
+  van Laurens en Nynke, de huizen van Sadi, Guy en Rick, de afgesloten schuur van Rick, een
+  speelplein, een markt, een winkel en een café rond één buitenruimte. Die wereld heeft plekken,
+  deuren aan de goede kant en een kaartplaatsing in de configuratie. De kijker tekent er
+  meubels bij en animeert `go`. In Git krijgt deze wereld fictieve bewoners.
+- Increment 4 (gesprekken) blijft goedgekeurd.
+- Echte profielen (fase 4) en het profielsjabloon zijn uitgesteld.
+- De richting van fase 3 ("de wereld mooier maken") is goedgekeurd. Daarvoor volgt een eigen
+  ADR met de keuze voor de renderer en de assets.
